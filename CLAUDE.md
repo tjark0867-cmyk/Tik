@@ -29,6 +29,13 @@ Feedback: Die Stimme soll wie im Vorlage-Video klingen – **einladender, wärme
 - Kulissen-Details nutzen: Feuerleitern (`fireEscape`), Wimpelketten (`bunting`), Lichtkegel, Regen, Nebel.
 - Story: Welt mit einer besonderen Regel → Familie in Not → Opfer steigert sich → Warnung → tragischer Twist. Ca. 290 Wörter / 75–80 s.
 
+## Vorlagen-Analyse & Master-Prompt (verbindlich für neue Videos)
+Details und kopierfertige Prompts: `vorlagen/ANALYSE_UND_PROMPT.md` (Analyse von „Every Memory Has a Price“ + „Why Humans Can't Pick Random Numbers“).
+- Story nach Master-Prompt Typ A (Regel-Welt-Tragödie, 280–300 Wörter) oder Typ B (Erklär-Story, 225–240 Wörter, > 60 s).
+- **Kamera bewegt sich in jeder Einstellung**; Standard-Übergang Überblendung 0,25 s; Wisch-Schwenk bei Ortswechsel; Weißblitz am Höhepunkt.
+- Untertitel 1–2 Wörter (≤ 13 Zeichen), 72 px, Mitte y = 1350.
+- Wenig Sprechpausen (≤ 8 Pausen > 0,35 s); Kulissen dicht dekoriert mit unscharfem Vordergrund; Zahlen als animierte Objekte.
+
 ## Allgemein
 - **Keine Wasserzeichen** – weder sichtbar noch unhörbar (Nutzer-Wunsch). Deshalb **kein Chatterbox** (setzt ein unhörbares Perth-Wasserzeichen); Stimmen nur über Kokoro oder andere Modelle ohne Wasserzeichen.
 - **Keine fremden Stimmen klonen** (z. B. Erzähler aus Vorlage-Videos) – nur Stimmen, an denen der Nutzer die Rechte hat.
