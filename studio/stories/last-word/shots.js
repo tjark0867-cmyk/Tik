@@ -8,6 +8,10 @@ const GIRL = { style: '2d', build: 'kid', body: 'egg', coat: '#8a63c9', hairStyl
 const KEEPER = { style: '2d', build: 'adult', body: 'egg', coat: '#3a3550', apron: '#e9e2d0', hairStyle: 'slick', hair: '#2a2630', glasses: '#d8c27a', skin: '#efe3d6', expr: 'smirk', scale: 1.02 };
 const RICH = { style: '2d', build: 'adult', body: 'egg', coat: '#d9a53a', robe: '#f6e6a8', hairStyle: 'bald', hair: '#5a4030', shades: true, mustache: true, mustacheColor: '#3b2a1a', skin: '#f6dcc4', expr: 'beam', scale: 1.05 };
 
+// --- Figuren im Zeichenstil der Vorlage (look: 'ref'): heller Kopf, plastische Haare, hoher Pillen-Rumpf, heller Aussenrand
+const THEO_R = { style: '2d', look: 'ref', build: 'tall', coat: '#2f7f86', knit: true, collar: '#f2efe6', scarf: '#c8312f', hairStyle: 'swoop', hair: '#4a2f24', skin: '#f7f1ea', expr: 'worried', scale: 0.86 };
+const GIRL_R = { style: '2d', look: 'ref', build: 'kid2', coat: '#8a63c9', collar: '#f4f0f8', hairStyle: 'bangs', puffs: true, hair: '#7a4128', ribbon: '#ffd21f', skin: '#f9f3ec', blush: true, expr: 'smile', scale: 0.8 };
+const KEEPER_R = { style: '2d', look: 'ref', build: 'tall', coat: '#4a3a5e', vest: '#2f2740', collar: '#f2efe6', tie: '#8a2f3a', badge: '#e8dcc0', hairStyle: 'slick2', hair: '#1f1a22', glasses: '#d8c27a', skin: '#f3efe9', expr: 'smirk', scale: 0.88 };
 const WORDS = ['hello', 'Tuesday', 'please', 'sunshine', 'pickle', 'maybe', 'gravy', 'always', 'thanks', 'brave', 'cozy', 'puddle', 'giggle', 'home', 'banana', 'yes', 'wonder', 'snow', 'sorry', 'kitten',
   'later', 'cocoa', 'friend', 'okay', 'hush', 'dream', 'pancake', 'blue', 'goodbye', 'hug', 'tiny', 'honey', 'jelly', 'spring', 'lucky', 'moon', 'socks', 'toast', 'cheers', 'nap'];
 const NEON = ['#ffd27a', '#ff9fd0', '#8fd8ff', '#ffe9b0', '#b8a2ff', '#9dffcf', '#ffb37a'];
@@ -113,13 +117,13 @@ function shopDressing(L) {
   L.scene.add(L.mesh(new L.THREE.PlaneGeometry(1.0, 1.1), emissive(L, '#ffcf8a', 0.9), { pos: [5.1, 1.9, 3.2], rot: [0, -Math.PI / 2, 0], shadow: false }));
 }
 /** Wort-Laden innen (Nacht). Tresen z 1.4 (Vorderkante 1.85). Ladenbesitzer hinter dem Tresen z 0.55. */
-function wordShop(L, { keeper = true, theo = true, theoAt = [1.25, 2.75], keeperAt = [-0.15, 0.55], keeperExpr = 'smirk', theoExpr = 'worried', light = 1, chair = true, counterJar = true, lamp = true, ledger = true } = {}) {
+function wordShop(L, { keeper = true, theo = true, theoAt = [1.25, 2.75], keeperAt = [-0.15, 0.55], keeperExpr = 'smirk', theoExpr = 'worried', light = 1, chair = true, counterJar = true, lamp = true, ledger = true, theoCfg = THEO, keeperCfg = KEEPER, refLight = false } = {}) {
   L.post.on = true; L.post.halftone = 0.12;
   L.newScene({ bg: '#0b0d1c', soft: true });
   nightLights(L, { moon: [3, 8, 9], shadowSize: 7 });
   L.fog('#141838', 0.03); L.bloom(0.6, 0.55, 0.9);
   L.grade({ tint: [0.95, 0.97, 1.08], vignette: 0.62, contrast: 1.1, grain: 0.045, sat: 1.1 });
-  L.spriteTint('#ffffff', '#ffc98a'); L.spriteLight('#ffd7a8', '#3a4580', -0.4);
+  L.spriteTint('#ffffff', '#ffc98a'); if (refLight) L.spriteLight('#ffd6ac', '#4a5290', -0.6, 0.1, 0.8, '#c4c0f2'); else L.spriteLight('#ffd7a8', '#3a4580', -0.4);
   // Raum
   plane(L, 14, 22, mat(L, '#ffffff', { map: checker(L, '#9a8c74', '#2c2e40', [8, 13]), roughness: 0.5 }), [0, 0, 9.5], [-Math.PI / 2, 0, 0]);
   shopDressing(L);
@@ -151,8 +155,8 @@ function wordShop(L, { keeper = true, theo = true, theoAt = [1.25, 2.75], keeper
   L.pointLight('#ff9fd0', 1.6, [-4.4, 4.2, 1.0], 4);          // Neon-Schein
   const out = { jar };
   out.nameJar = nameJar; out.nameGlow = nameGlow;
-  if (keeper) { out.keeper = L.place(L.makeChar({ ...KEEPER, expr: keeperExpr }), keeperAt[0], keeperAt[1], 0); }
-  if (theo) { out.theo = L.place(L.makeChar({ ...THEO, expr: theoExpr }), theoAt[0], theoAt[1], 0); out.theo.userData.lookAt = [keeperAt[0], 1.9, keeperAt[1]]; if (out.keeper) out.keeper.userData.lookAt = [theoAt[0], 1.9, theoAt[1]]; }
+  if (keeper) { out.keeper = L.place(L.makeChar({ ...keeperCfg, expr: keeperExpr }), keeperAt[0], keeperAt[1], 0); }
+  if (theo) { out.theo = L.place(L.makeChar({ ...theoCfg, expr: theoExpr }), theoAt[0], theoAt[1], 0); out.theo.userData.lookAt = [keeperAt[0], 1.9, keeperAt[1]]; if (out.keeper) out.keeper.userData.lookAt = [theoAt[0], 1.9, theoAt[1]]; }
   return out;
 }
 
@@ -245,7 +249,7 @@ function canvasPoint(L, ch, world) {
   const n = new T.Vector3(0, 0, 1).applyQuaternion(pl.getWorldQuaternion(new T.Quaternion())), p0 = pl.getWorldPosition(new T.Vector3());
   const cam = L.camera.position, dir = world.clone().sub(cam), k = n.dot(p0.clone().sub(cam)) / n.dot(dir);
   const hit = cam.clone().add(dir.multiplyScalar(k)), loc = pl.worldToLocal(hit);
-  return [loc.x * 500 + 450, 720 - loc.y * 500];
+  return [loc.x * L.SPRITE.PX + L.SPRITE.W / 2, L.SPRITE.H / 2 - loc.y * L.SPRITE.PX];
 }
 function faceBillboard(L, ch) { const p = ch.getWorldPosition(new L.THREE.Vector3()); ch.rotation.y = Math.atan2(L.camera.position.x - p.x, L.camera.position.z - p.z); }
 /** Haende-Zange: Ziel setzen, Figur posieren, Spitze in Weltkoordinaten zurueckgeben */
@@ -952,5 +956,23 @@ export const shots = {
     const girl = noShadow(L.place(L.makeChar({ ...GIRL, expr: 'happy' }), 0.18, 1.14, 0, 0.75));
     return (t) => { const u = t / dur; L.spritePose(theo, { t, arms: [[0.75, -1.0], [0.75, -1.0]] }); L.spritePose(girl, { t, arms: [[2.2, 0.5], [2.2, 0.5]], hold: hippo() });
       cam(L, u, { from: [0.4, 1.9, 3.0], to: [0.5, 2.0, 4.6], look: [0.25, 1.75, 1.0], fov: 44 }, 1.5); L.dof(FOC, 0.0024, 0.01); };
+  },
+  // ---------------- Stil-Test: Figuren im Vorlage-Zeichenstil (noch nicht im Video)
+  test_shop(L, dur) {
+    const S = wordShop(L, { theoCfg: THEO_R, keeperCfg: KEEPER_R, refLight: true, keeperAt: [-0.35, 0.62], theoAt: [1.0, 2.55], theoExpr: 'worried', keeperExpr: 'smirk' });
+    return (t) => { const u = t / dur; L.spritePose(S.keeper, { t, arms: [[0.14, 0], [0.9, -0.7]] }); L.spritePose(S.theo, { t });
+      L.dof(cam(L, u, { from: [0.2, 1.8, 6.0], to: [0.3, 1.78, 5.6], look: [0.35, 1.55, 1.6], fov: 46 }, 1.35), 0.0018, 0.009); };
+  },
+  test_close(L, dur) {
+    const S = wordShop(L, { theoCfg: THEO_R, keeperCfg: KEEPER_R, refLight: true, keeperAt: [-0.35, 0.62], theoAt: [1.0, 2.55], theoExpr: 'worried' });
+    return (t) => { const u = t / dur; L.spritePose(S.theo, { t }); L.spritePose(S.keeper, { t });
+      L.dof(cam(L, u, { from: [1.1, 2.0, 3.6], to: [1.1, 2.0, 3.5], look: [1.0, 1.95, 2.55], fov: 40 }, 2.4), 0.003, 0.011); };
+  },
+  test_day(L, dur) {
+    corridor(L, { night: false }); L.spriteLight('#fff3e6', '#a8a0b8', 0.7, 0.1, 0.8, '#c8d4ff');
+    const theo = L.place(L.makeChar({ ...THEO_R, expr: 'smile' }), 0.45, 1.0, 0);
+    const girl = L.place(L.makeChar({ ...GIRL_R, expr: 'beam' }), -0.45, 1.15, 0); girl.userData.lookAt = [0.45, 1.8, 1.0]; theo.userData.lookAt = [-0.45, 1.2, 1.15];
+    return (t) => { const u = t / dur; L.spritePose(theo, { t, arms: [[0.14, 0], [0.4, -0.2]] }); L.spritePose(girl, { t, arms: [[0.3, -0.6], [1.5, -0.8]], hold: hippo() });
+      L.dof(cam(L, u, { from: [0.1, 1.5, 4.6], to: [0.1, 1.5, 4.4], look: [0.0, 1.3, 1.0], fov: 46 }, 1.3), 0.0016, 0.008); };
   },
 };
