@@ -14,6 +14,7 @@ Jede hat ca. 175–190 Wörter, ergibt also ein Video über 60 Sekunden. Für je
 | 7 | The Last Color | ✅ Video fertig (#3, Vorlage-2-Stil) | – |
 | 8 | He Sold His Last Word | ✅ Video fertig (#4) | Wort-Laden 🆕, Straße Nacht ✅, Krankenzimmer ✅ (Schlafzimmer), Fluss 🆕, Penthouse 🆕 |
 | 9 | The Bravest Kid in the Hospital | Text + Bildliste fertig (`stories/bravest-kid/SKRIPT.md`, Master-Prompt A) | Pain Exchange 🆕, Uptown Tag 🆕, Downtown Nacht ✅, Krankenhaus ✅, Küche ✅ |
+| 10 | The Man Who Sold the Eiffel Tower (wahre Geschichte) | Text + Bildliste + Faktencheck fertig (`stories/eiffel-sale/SKRIPT.md`, Master-Prompt B) | Paris 1920er 🆕, Hotel 🆕, Zug 🆕, Chicago-Büro 🆕, Alcatraz 🆕 |
 
 ---
 
