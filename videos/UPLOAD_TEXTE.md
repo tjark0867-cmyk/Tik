@@ -92,3 +92,25 @@ In this town, words are money. Once you sell a word, you can never say it again.
 ```
 Which word would you never sell? 🫙
 ```
+
+---
+
+## 05 · The Man Who Sold the Eiffel Tower  (`05_the-man-who-sold-the-eiffel-tower.mp4`) – wahre Geschichte
+
+**YouTube-Shorts-Titel**
+```
+He Sold the Eiffel Tower. Then He Tried Again. 🗼
+```
+**TikTok-Beschreibung**
+```
+In 1925, a con man sold the Eiffel Tower… and that wasn't even his best scam 🗼💸 #truestory #history #animation #storytime #fyp
+```
+**YouTube-Beschreibung**
+```
+In 1925, con man Victor Lustig convinced a scrap metal dealer that Paris was selling the Eiffel Tower. The trick that sealed the deal? He confessed to a smaller crime. True story.
+#shorts #history #truestory #animation
+```
+**Angepinnter Kommentar**
+```
+Would you have fallen for it? 👀 (His death certificate really says "apprentice salesman".)
+```

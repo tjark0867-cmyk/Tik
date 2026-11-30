@@ -1,0 +1,216 @@
+{
+ "title": "The Man Who Sold the Eiffel Tower",
+ "voice": "am_puck",
+ "speed": 1.15,
+ "tail": 2.4,
+ "music": "pizzicato",
+ "post": true,
+ "size": "1080x1920",
+ "crf": 21,
+ "transition": "dissolve:0.25",
+ "pauses": {
+  "comma": 0.0,
+  "stop": 0.05,
+  "question": 0.15
+ },
+ "beats": [
+  {
+   "text": "In 1925, a man sold the Eiffel Tower.",
+   "shots": [
+    "tower_sold"
+   ]
+  },
+  {
+   "text": "Then he came back and tried to sell it again.",
+   "shots": [
+    "tower_again"
+   ],
+   "in": "cut"
+  },
+  {
+   "text": "His name was Victor Lustig. It started with a newspaper.",
+   "shots": [
+    "cafe_paper"
+   ]
+  },
+  {
+   "text": "The tower was rusting, and repairs were costing Paris a fortune.",
+   "shots": [
+    "headline"
+   ]
+  },
+  {
+   "text": "So Lustig printed fake government letters.",
+   "shots": [
+    "forge_letters"
+   ]
+  },
+  {
+   "text": "He invited scrap metal dealers to the fanciest hotel in Paris.",
+   "shots": [
+    "hotel_lobby"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "\"Top secret,\" he told them. \"The city is scrapping the tower. Who wants it?\"",
+   "shots": [
+    "secret_meeting"
+   ]
+  },
+  {
+   "text": "He watched which dealer wanted it most: a nervous newcomer named Andr\u00e9 Poisson.",
+   "shots": [
+    "dealers_faces"
+   ]
+  },
+  {
+   "text": "But Poisson's wife thought something smelled fishy.",
+   "shots": [
+    "wife_fishy"
+   ]
+  },
+  {
+   "text": "So Lustig did something brilliant. He confessed.",
+   "shots": [
+    "confess"
+   ]
+  },
+  {
+   "text": "He admitted he was just a poorly paid official, who'd need a little bribe.",
+   "shots": [
+    "bribe_hint"
+   ]
+  },
+  {
+   "text": "And that's what sold it.",
+   "shots": [
+    "poisson_relief"
+   ]
+  },
+  {
+   "text": "Because when someone confesses to a small crime, you stop looking for a big one.",
+   "shots": [
+    "aha_lens"
+   ]
+  },
+  {
+   "text": "Poisson paid for the tower, plus the bribe.",
+   "shots": [
+    "money_table"
+   ]
+  },
+  {
+   "text": "Lustig fled to Vienna with a suitcase of cash.",
+   "shots": [
+    "train_vienna"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "Every day, he checked the papers. Nothing.",
+   "shots": [
+    "papers_vienna"
+   ]
+  },
+  {
+   "text": "Poisson was too embarrassed to tell anyone he'd bought the Eiffel Tower.",
+   "shots": [
+    "poisson_bed"
+   ]
+  },
+  {
+   "text": "So Lustig came back and tried the whole thing again.",
+   "shots": [
+    "hotel_again"
+   ],
+   "in": "whip:right"
+  },
+  {
+   "text": "This time, the buyer went to the police, and Lustig fled to America.",
+   "shots": [
+    "police_hotel",
+    "liner_liberty"
+   ],
+   "in": "whip:left",
+   "weights": [
+    1,
+    1.1
+   ],
+   "ins": [
+    null,
+    "whip:left"
+   ]
+  },
+  {
+   "text": "There, he sold a money machine that printed perfect hundred-dollar bills.",
+   "shots": [
+    "money_box"
+   ]
+  },
+  {
+   "text": "It took six hours to print each one.",
+   "shots": [
+    "six_hours"
+   ]
+  },
+  {
+   "text": "By the time it started printing blank paper, he was gone.",
+   "shots": [
+    "blank_paper"
+   ]
+  },
+  {
+   "text": "The story goes he even conned Al Capone, by giving his money back.",
+   "shots": [
+    "capone_office"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "He borrowed fifty thousand, returned every cent, and Capone tipped him five grand for his honesty.",
+   "shots": [
+    "capone_tip"
+   ]
+  },
+  {
+   "text": "Eventually, the police caught him printing fake money.",
+   "shots": [
+    "raid"
+   ],
+   "in": "cut"
+  },
+  {
+   "text": "He escaped from jail on a rope of bedsheets.",
+   "shots": [
+    "bedsheet_escape"
+   ]
+  },
+  {
+   "text": "They arrested him again and sent him to Alcatraz.",
+   "shots": [
+    "alcatraz"
+   ],
+   "in": "dissolve:0.4"
+  },
+  {
+   "text": "When he died in 1947, someone filled out his death certificate.",
+   "shots": [
+    "certificate_desk"
+   ]
+  },
+  {
+   "text": "Under \"occupation,\" they wrote: \"apprentice salesman.\"",
+   "shots": [
+    "certificate_close"
+   ]
+  },
+  {
+   "text": "Not bad for an apprentice.",
+   "shots": [
+    "final_tower"
+   ],
+   "in": "dissolve:0.4"
+  }
+ ]
+}
