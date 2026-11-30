@@ -10,16 +10,58 @@ const mod = await import(`/stories/${story}/shots.js`);
 await L.loadFonts();
 const qs = new URLSearchParams(location.search);
 L.init(document.getElementById('c'), +(qs.get('w') || 720), +(qs.get('h') || 1280));
-let update = null, dur = 1, dis = 0;
+let update = null, dur = 1, tin = null, tout = null;
 const gl = document.getElementById('c');
 const prev = document.createElement('canvas'), out = document.createElement('canvas');
 prev.width = out.width = L.W; prev.height = out.height = L.H;
+
+// Uebergaenge: "dissolve:0.25" | "whip:left|right|up|down:0.32" | "flash:0.7" | "cut"; Ausgang: "flash:0.45" (Weissblitz am Ende)
+function parseTr(s) {
+  if (s === undefined || s === null || s === 0 || s === '' || s === 'cut') return null;
+  if (typeof s === 'number') return { type: 'dissolve', d: s };
+  const [type, a, b] = String(s).split(':');
+  if (type === 'dissolve') return { type, d: +(a || 0.25) };
+  if (type === 'whip') return { type, dir: a || 'left', d: +(b || 0.32) };
+  if (type === 'flash') return { type, d: +(a || 0.7) };
+  return null;
+}
+const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+const smooth = (x) => x * x * (3 - 2 * x);
+function blurred(c, img, ox, oy, bx, by, n = 14) {      // Bewegungsunschaerfe: n verschobene Kopien, additiv gemittelt
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 / n;
+  for (let i = 0; i < n; i++) { const k = i / (n - 1) - 0.5; c.drawImage(img, ox + k * bx, oy + k * by); }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
+
 window.studio = {
   shots: Object.keys(mod.shots),
-  build(id, d, dissolve = 0) { dis = dissolve; if (dis) prev.getContext('2d').drawImage(gl, 0, 0); dur = d; update = mod.shots[id](L, d); return true; },
-  frame(t, q, cam) { update(t, dur); L.post.time = t; if (cam) { L.camera.position.set(cam[0], cam[1], cam[2]); L.camera.lookAt(cam[3], cam[4], cam[5]); } L.render(t);
-    if (dis && t < dis) { const c = out.getContext('2d'); c.globalAlpha = 1; c.drawImage(gl, 0, 0); c.globalAlpha = 1 - t / dis; c.drawImage(prev, 0, 0); c.globalAlpha = 1; return out.toDataURL('image/jpeg', q); }
-    return L.snapshot(q); },
+  build(id, d, tr = {}) {
+    if (typeof tr === 'number') tr = { in: tr };
+    tin = parseTr(tr.in); tout = parseTr(tr.out);
+    if (tin) prev.getContext('2d').drawImage(gl, 0, 0);
+    dur = d; update = mod.shots[id](L, d); return true;
+  },
+  frame(t, q, cam) {
+    update(t, dur); L.post.time = t;
+    if (cam) { L.camera.position.set(cam[0], cam[1], cam[2]); L.camera.lookAt(cam[3], cam[4], cam[5]); }
+    L.render(t);
+    const inTr = tin && t < tin.d, outTr = tout && t > dur - tout.d;
+    if (!inTr && !outTr) return L.snapshot(q);
+    const c = out.getContext('2d'), W = out.width, H = out.height;
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (inTr) {
+      const p = t / tin.d;
+      if (tin.type === 'dissolve') { c.drawImage(gl, 0, 0); c.globalAlpha = 1 - smooth(p); c.drawImage(prev, 0, 0); c.globalAlpha = 1; }
+      else if (tin.type === 'whip') {
+        const [dx, dy] = DIRS[tin.dir] || DIRS.left, e = smooth(p), bl = Math.sin(p * Math.PI) * 0.35;
+        c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+        blurred(c, prev, dx * e * W, dy * e * H, dx * bl * W, dy * bl * H);
+        blurred(c, gl, -dx * (1 - e) * W, -dy * (1 - e) * H, dx * bl * W, dy * bl * H);
+      } else if (tin.type === 'flash') { c.drawImage(gl, 0, 0); c.fillStyle = '#fffaf0'; c.globalAlpha = 1 - smooth(p); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    } else c.drawImage(gl, 0, 0);
+    if (outTr) { const p = (t - (dur - tout.d)) / tout.d; c.fillStyle = '#fffaf0'; c.globalAlpha = Math.min(1, p * p * 1.1); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    return out.toDataURL('image/jpeg', q);
+  },
 };
 window.ready = true;
 </script></body></html>

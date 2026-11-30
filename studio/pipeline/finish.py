@@ -25,13 +25,15 @@ def ass_time(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def chunks(words, max_words=3, max_chars=16):
+def chunks(words, max_words=2, max_chars=13):
+    """1–2 Woerter pro Untertitel (wie Vorlage); nie ueber max_chars, Satzzeichen beendet den Block."""
     out, cur = [], []
     for w in words:
+        if cur and len(" ".join(x["w"] for x in cur + [w])) > max_chars:
+            out.append(cur)
+            cur = []
         cur.append(w)
-        text = " ".join(x["w"] for x in cur)
-        end_punct = re.search(r"[,.!?]$", w["w"])
-        if len(cur) >= max_words or len(text) >= max_chars or end_punct:
+        if len(cur) >= max_words or re.search(r"[,.!?]$", w["w"]):
             out.append(cur)
             cur = []
     if cur:
@@ -49,7 +51,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Inter ExtraBold,82,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,0,0,1,7,3,5,60,60,0,1
+Style: Cap,Inter ExtraBold,72,&H00FFFFFF,&H00FFFFFF,&H00161010,&H8C000000,0,0,0,0,100,100,0,0,1,4.5,2.5,5,60,60,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -61,7 +63,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         nxt = cs[i + 1][0]["start"] if i + 1 < len(cs) else duration
         end = min(nxt, c[-1]["end"] + 0.6)
         text = " ".join(x["w"] for x in c).replace('"', "").replace("“", "").replace("”", "")
-        pop = r"{\pos(540,1270)\fscx86\fscy86\t(0,90,\fscx100\fscy100)}"
+        pop = r"{\pos(540,1350)\fscx92\fscy92\t(0,80,\fscx100\fscy100)}"
         lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Cap,,0,0,0,,{pop}{text}")
     path.write_text(head + "\n".join(lines) + "\n")
     return len(lines)
@@ -166,7 +168,7 @@ def main(story):
     fc = (
         "[0:v]scale=1080:1920:flags=lanczos,vignette=angle=PI/5:mode=forward,"
         f"ass={out / 'captions.ass'},format=yuv420p[v];"
-        f"[1:a]aresample=44100,asplit=2[vo][vk];[2:a]volume={0.2 if style == 'piano' else 0.13}[mu];"
+        f"[1:a]aresample=44100,asplit=2[vo][vk];[2:a]volume={0.24 if style == 'piano' else 0.15}[mu];"
         "[mu][vk]sidechaincompress=threshold=0.05:ratio=4:attack=20:release=300[duck];"
         "[vo][duck]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-12.3:TP=-1.2:LRA=11,aresample=44100[a]"
     )

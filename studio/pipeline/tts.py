@@ -112,22 +112,34 @@ def main(story):
     sf.write(out / "voice.wav", voice, sr)
 
     # Einstellungen: Beat-Dauer auf die Shots verteilen; Bildgrenzen aus absoluten Zeiten (kein Drift)
+    # Uebergaenge: story.json "transition" (Standard fuer jeden Shotwechsel, z. B. "dissolve:0.25"),
+    # Beat "in" (erster Shot des Beats) bzw. "ins" (Liste pro Shot): "dissolve:x" | "whip:left|right|up|down" | "flash" | "cut"
+    default_tr = cfg.get("transition", 0)
     shots = []
-    for b, bt in zip(cfg["beats"], beats):
+    for bi, (b, bt) in enumerate(zip(cfg["beats"], beats)):
         ws = b.get("weights") or [1] * len(b["shots"])
+        ins = b.get("ins") or [None] * len(b["shots"])
         acc = bt["start"] if bt is not beats[0] else 0.0
         span = bt["end"] - acc
         for k, (sid, wgt) in enumerate(zip(b["shots"], ws)):
             dur = span * wgt / sum(ws)
-            shots.append({"id": sid, "t0": acc, "t1": acc + dur, "dissolve": b.get("dissolve", 0) if k == 0 else 0})
+            tr = ins[k] if ins[k] is not None else (b.get("in", (f"dissolve:{b['dissolve']}" if b.get("dissolve") else None)) if k == 0 else None)
+            if tr is None:
+                tr = default_tr
+            if bi == 0 and k == 0:
+                tr = "cut"
+            shots.append({"id": sid, "t0": acc, "t1": acc + dur, "in": tr, "out": None})
             acc += dur
+    for i in range(1, len(shots)):                      # Weissblitz: vorheriger Shot blendet nach Weiss aus
+        if str(shots[i]["in"]).startswith("flash"):
+            shots[i - 1]["out"] = "flash:0.45"
     total = 0
     for s in shots:
         f1 = round(s["t1"] * FPS)
         s["frames"] = f1 - total
         total = f1
     timeline = {"fps": FPS, "duration": len(voice) / sr, "frames": total,
-                "shots": [{"id": s["id"], "frames": s["frames"], "start": round(s["t0"], 3), "dissolve": s["dissolve"]} for s in shots], "words": words}
+                "shots": [{"id": s["id"], "frames": s["frames"], "start": round(s["t0"], 3), "in": s["in"], "out": s["out"]} for s in shots], "words": words}
     (out / "timeline.json").write_text(json.dumps(timeline, indent=1))
     print(f"Stimme: {len(voice) / sr:.1f}s, {len(words)} Wörter, {exact}/{len(beats)} Beats exakt per Whisper, {len(shots)} Einstellungen")
 
