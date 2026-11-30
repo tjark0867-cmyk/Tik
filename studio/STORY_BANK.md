@@ -12,7 +12,8 @@ Jede hat ca. 175–190 Wörter, ergibt also ein Video über 60 Sekunden. Für je
 | 5 | The Free Bread | ✅ Video fertig | Straße ✅, Bäckerei ✅, Brote 🆕, Tafel ✅ |
 | 6 | The Rooster Gift | Text fertig | Häuser ✅, Hähne 🆕, Laden ✅, Schlafzimmer ✅ |
 | 7 | The Last Color | ✅ Video fertig (#3, Vorlage-2-Stil) | – |
-| 8 | He Sold His Last Word | Text + Bildliste fertig (`stories/last-word/SKRIPT.md`, Master-Prompt A) | Wort-Laden 🆕, Straße Nacht ✅, Krankenzimmer ✅ (Schlafzimmer), Fluss 🆕, Penthouse 🆕 |
+| 8 | He Sold His Last Word | ✅ Video fertig (#4) | Wort-Laden 🆕, Straße Nacht ✅, Krankenzimmer ✅ (Schlafzimmer), Fluss 🆕, Penthouse 🆕 |
+| 9 | The Bravest Kid in the Hospital | Text + Bildliste fertig (`stories/bravest-kid/SKRIPT.md`, Master-Prompt A) | Pain Exchange 🆕, Uptown Tag 🆕, Downtown Nacht ✅, Krankenhaus ✅, Küche ✅ |
 
 ---
 
