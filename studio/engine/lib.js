@@ -853,6 +853,8 @@ export function drawFaceRound(g, w, h, expr, o = {}) {
     case 'stern': brow(cx - dx, by + h * 0.02, 0.3, -1); brow(cx + dx, by + h * 0.02, 0.3, 1); eye(cx - dx, { open: 0.6 }); eye(cx + dx, { open: 0.6 }); mouth('line'); break;
     case 'squint': brow(cx - dx, by + h * 0.02, 0.25, -1); brow(cx + dx, by + h * 0.02, -0.1, 1); eye(cx - dx, { open: 0.35 }); eye(cx + dx, { open: 0.45 }); mouth('wavy'); break;
     case 'sleep': brow(cx - dx, by, 0, -1); brow(cx + dx, by, 0, 1); closed(cx - dx, false); closed(cx + dx, false); mouth('line'); break;
+    case 'ahh': brow(cx - dx, by - h * 0.03, -0.15, -1); brow(cx + dx, by - h * 0.03, -0.15, 1); closed(cx - dx, false); closed(cx + dx, false); g.strokeStyle = INK; g.lineWidth = w * 0.016 * LW; g.fillStyle = '#3a1f1f'; g.beginPath(); g.ellipse(cx, h * 0.73, w * 0.06, h * 0.07, 0, 0, 7); g.fill(); g.stroke(); break;
+    case 'sing': brow(cx - dx, by - h * 0.04, 0.15, -1); brow(cx + dx, by - h * 0.04, 0.15, 1); closed(cx - dx); closed(cx + dx); g.strokeStyle = INK; g.lineWidth = w * 0.016 * LW; g.fillStyle = '#3a1f1f'; g.beginPath(); g.ellipse(cx, h * 0.72, w * 0.07, h * 0.06, 0, 0, 7); g.fill(); g.stroke(); break;
     case 'beam': brow(cx - dx, by - h * 0.04, 0.12, -1); brow(cx + dx, by - h * 0.04, 0.12, 1); eye(cx - dx, { s: 1.05 }); eye(cx + dx, { s: 1.05 }); mouth('grin'); break;
     case 'smirk': brow(cx - dx, by + h * 0.01, 0.15, -1); brow(cx + dx, by - h * 0.01, -0.05, 1); eye(cx - dx, { open: 0.5 }); eye(cx + dx, { open: 0.5 }); mouth('smile'); break;
     case 'blank': brow(cx - dx, by - h * 0.02, 0, -1); brow(cx + dx, by - h * 0.02, 0, 1); eye(cx - dx, { pup: 0.7 }); eye(cx + dx, { pup: 0.7 }); mouth('line'); break;
@@ -1038,7 +1040,7 @@ export function bunting(x0, x1, y, z, colors = ['#e8343a', '#ffd21f', '#3f8bff',
 
 // ================================================================ 2.5D: gezeichnete 2D-Figuren in 3D-Kulissen (v4)
 // Figur wird per Canvas-2D gezeichnet (Konturen, gemalte Schattierung) und als Billboard-Ebene in die Szene gestellt.
-const SPR_W = 640, SPR_H = 1440;            // Zeichenflaeche; 1 Welt-Einheit = 500 px
+const SPR_W = 900, SPR_H = 1440;            // Zeichenflaeche; 1 Welt-Einheit = 500 px
 const PX = 500;
 // Koerperbau: std = Vorlage 2 (kurz, rundlich), adult = Vorlage-Analyse (Bohnen-Rumpf, lange Beine), kid = Kind
 const BUILDS = { std: { leg: 0.62, torso: 0.64, head: 0.46, tw: 0.58, arm: [0.27, 0.26] },
@@ -1153,7 +1155,7 @@ export function drawFigure(g, C, P) {
     else { g.quadraticCurveTo(R * 0.7, -R * 0.62, R * (0.18 + ff), -R * 0.5); g.quadraticCurveTo(-R * 0.4, -R * 0.62, -R * 1.02, R * 0.02); }
     g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = shadeHex(C.hair, 0.25); g.lineWidth = 7; g.globalAlpha = 0.6; g.beginPath(); g.arc(-R * 0.15, -R * 0.05, R * 0.85, Math.PI * 1.25, Math.PI * 1.5); g.stroke(); g.globalAlpha = 1;
-    if (C.hairStyle === 'messy') { g.strokeStyle = ink; g.lineWidth = 9; g.beginPath(); g.arc(R * 0.12, -R * 1.2, R * 0.13, Math.PI * 0.6, Math.PI * 2.3); g.stroke(); g.strokeStyle = C.hair; g.lineWidth = 5; g.stroke(); }
+    if (C.hairStyle === 'messy') { g.fillStyle = C.hair; g.strokeStyle = ink; g.lineWidth = 8; g.beginPath(); g.moveTo(-R * 0.06, -R * 1.08); g.quadraticCurveTo(R * 0.05, -R * 1.42, R * 0.34, -R * 1.38); g.quadraticCurveTo(R * 0.14, -R * 1.3, R * 0.2, -R * 1.07); g.closePath(); g.fill(); g.stroke(); }
     if (C.hairStyle === 'slick') { g.strokeStyle = shadeHex(C.hair, -0.3); g.lineWidth = 5; g.beginPath(); g.moveTo(R * (0.18 + ff), -R * 0.52); g.quadraticCurveTo(R * 0.3, -R * 0.9, R * 0.2, -R * 1.04); g.stroke(); }
   } else if (C.hairStyle === 'bald') {
     g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(-headR * 0.35, -headR * 0.62, headR * 0.22, headR * 0.1, -0.5, 0, 7); g.fill();
@@ -1188,7 +1190,7 @@ export function makeSprite(o = {}) {
   const toWorld = (px, py) => { root.updateMatrixWorld(true); return plane.localToWorld(new THREE.Vector3((px - SPR_W / 2) / PX, (SPR_H / 2 - py) / PX, 0.05)); };
   const handWorld = (i = 1, dy = -55) => { const hp = state.hands && state.hands[i]; if (!hp) return null; return toWorld(hp[0], hp[1] + dy); };
   const headWorld = (dx = 0, dy = 0) => state.head ? toWorld(state.head[0] + dx, state.head[1] + dy) : null;
-  root.userData = { sprite: true, cfg: C, plane, state, redraw, handWorld, headWorld, parts: {}, setExpr: (e) => { state.expr = e; redraw(); } };
+  root.userData = { sprite: true, cfg: C, plane, state, redraw, handWorld, headWorld, toWorld, parts: {}, setExpr: (e) => { state.expr = e; redraw(); } };
   root.userData.parts.expr = C.expr;
   root.scale.setScalar(C.scale);
   redraw(); if (C.billboard) sprites.push(root);

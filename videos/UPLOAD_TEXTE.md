@@ -70,3 +70,25 @@ In this city, colors are money. Sell green, and every tree turns gray. An old pa
 ```
 Which color would you never sell? 🎨
 ```
+
+---
+
+## 04 · He Sold His Last Word  (`04_he-sold-his-last-word.mp4`)
+
+**YouTube-Shorts-Titel**
+```
+He Sold His Last Word to Save Her 💔
+```
+**TikTok-Beschreibung**
+```
+In this town, words are money… and he sold every last one for her 💔 #story #animation #storytime #sad #fyp
+```
+**YouTube-Beschreibung**
+```
+In this town, words are money. Once you sell a word, you can never say it again. A dad sells his words one by one to save his little girl… until only one is left. The one he swore he'd never sell.
+#shorts #animation #story
+```
+**Angepinnter Kommentar**
+```
+Which word would you never sell? 🫙
+```

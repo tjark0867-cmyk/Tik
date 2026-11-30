@@ -1,1 +1,245 @@
-{ "title": "He Sold His Last Word", "size": "1080x1920", "beats": [] }
+{
+ "title": "He Sold His Last Word",
+ "voice": "am_puck",
+ "speed": 1.04,
+ "tail": 2.6,
+ "music": "piano",
+ "post": true,
+ "size": "1080x1920",
+ "crf": 21,
+ "transition": "dissolve:0.25",
+ "pauses": {
+  "comma": 0.0,
+  "stop": 0.05,
+  "question": 0.15
+ },
+ "beats": [
+  {
+   "text": "He sold his last word for a stack of cash.",
+   "shots": [
+    "hook_counter"
+   ]
+  },
+  {
+   "text": "You see, in this town, words are money.",
+   "shots": [
+    "jar_money"
+   ]
+  },
+  {
+   "text": "Little shops with silver tongs line every street.",
+   "shots": [
+    "street_wide"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "Open wide, and they'll pluck a word right off your tongue.",
+   "shots": [
+    "pluck"
+   ]
+  },
+  {
+   "text": "Once it's sold, you can never say it again.",
+   "shots": [
+    "jar_close",
+    "customer_mute"
+   ],
+   "weights": [
+    1,
+    1.2
+   ]
+  },
+  {
+   "text": "A bus ticket costs \"Tuesday,\" so half the town has no idea what day it is.",
+   "shots": [
+    "bus_machine",
+    "bus_confused"
+   ],
+   "in": "whip:left",
+   "weights": [
+    1,
+    1.4
+   ]
+  },
+  {
+   "text": "Bread costs \"please,\" so nobody here is polite anymore.",
+   "shots": [
+    "bakery"
+   ]
+  },
+  {
+   "text": "A river splits the city in two.",
+   "shots": [
+    "river_aerial"
+   ],
+   "in": "whip:down"
+  },
+  {
+   "text": "On the north bank, the rich buy up everybody's words.",
+   "shots": [
+    "north_bank"
+   ]
+  },
+  {
+   "text": "So one guy up there says \"magnificent\" four hundred times before breakfast.",
+   "shots": [
+    "rich_breakfast"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "On the south bank, families eat dinner in total silence.",
+   "shots": [
+    "silent_dinner"
+   ],
+   "in": "whip:right"
+  },
+  {
+   "text": "Old couples just point, because they sold \"I love you\" years ago.",
+   "shots": [
+    "bench_couple"
+   ]
+  },
+  {
+   "text": "And the more a word means to you, the more it pays.",
+   "shots": [
+    "price_board"
+   ]
+  },
+  {
+   "text": "Theo only sold cheap words, like \"broccoli,\" to pay the rent.",
+   "shots": [
+    "rent_door"
+   ]
+  },
+  {
+   "text": "Then his little girl gets sick.",
+   "shots": [
+    "hospital_wide"
+   ]
+  },
+  {
+   "text": "From her hospital bed, she asks for one thing every night.",
+   "shots": [
+    "girl_ask"
+   ]
+  },
+  {
+   "text": "The silly song about a hippo who's scared of puddles.",
+   "shots": [
+    "hippo_song"
+   ]
+  },
+  {
+   "text": "But her medicine costs a fortune.",
+   "shots": [
+    "medicine_bill"
+   ]
+  },
+  {
+   "text": "So Theo sells the hippo song. Every word of it.",
+   "shots": [
+    "sell_song"
+   ],
+   "in": "whip:left"
+  },
+  {
+   "text": "\"Goodnight\" buys a week of pills.",
+   "shots": [
+    "scale_goodnight"
+   ]
+  },
+  {
+   "text": "Soon he's paying in whole sentences.",
+   "shots": [
+    "ledger_stamps"
+   ]
+  },
+  {
+   "text": "Until all he can say is \"okay,\" \"sorry,\" and \"umbrella.\"",
+   "shots": [
+    "bus_rain"
+   ]
+  },
+  {
+   "text": "And one word he swore he'd never sell.",
+   "shots": [
+    "theo_heart"
+   ]
+  },
+  {
+   "text": "Then she needs surgery.",
+   "shots": [
+    "surgery_door"
+   ],
+   "in": "cut"
+  },
+  {
+   "text": "The shopkeeper holds that last word up to the light and goes pale.",
+   "shots": [
+    "keeper_light"
+   ]
+  },
+  {
+   "text": "\"Not this one, pal. You'll never get it back.\"",
+   "shots": [
+    "keeper_warn"
+   ]
+  },
+  {
+   "text": "Theo opens wide anyway.",
+   "shots": [
+    "theo_open"
+   ],
+   "in": "cut"
+  },
+  {
+   "text": "And the surgery is paid in full.",
+   "shots": [
+    "flash_window"
+   ]
+  },
+  {
+   "text": "Two weeks later, she runs down the hallway and jumps into his arms.",
+   "shots": [
+    "hallway_run",
+    "hug"
+   ],
+   "in": "flash:0.8",
+   "weights": [
+    1.6,
+    1
+   ]
+  },
+  {
+   "text": "\"Daddy, sing me the hippo song!\"",
+   "shots": [
+    "girl_beam"
+   ]
+  },
+  {
+   "text": "Theo opens his mouth, and all that comes out is \"sorry.\"",
+   "shots": [
+    "theo_sorry"
+   ]
+  },
+  {
+   "text": "The word he swore he'd never sell?",
+   "shots": [
+    "shelf_push"
+   ]
+  },
+  {
+   "text": "Her name.",
+   "shots": [
+    "name_jar",
+    "final_hug"
+   ],
+   "weights": [
+    1,
+    2.2
+   ]
+  }
+ ]
+}

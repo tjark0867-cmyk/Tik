@@ -36,6 +36,24 @@ Details und kopierfertige Prompts: `vorlagen/ANALYSE_UND_PROMPT.md` (Analyse von
 - Untertitel 1–2 Wörter (≤ 13 Zeichen), 72 px, Mitte y = 1350.
 - Wenig Sprechpausen (≤ 8 Pausen > 0,35 s); Kulissen dicht dekoriert mit unscharfem Vordergrund; Zahlen als animierte Objekte.
 
+## Umsetzung im Studio (gelernt bei Video #4)
+- **Weiche Kulissen:** `L.newScene({ soft: true })`. Damit gibt es keine Konturen und keine Stufenschattierung in der Kulisse, nur die 2D-Figuren haben Konturen.
+- **Szenenlicht auf Figuren:** `L.spriteLight(oben, unten, seite)`.
+- **Hochformat braucht Abstand:**
+  - Nahaufnahme: Kopf ≈ 40–50 % der Bildbreite.
+  - Kamera mit `cam(L, u, {...}, k)` (in `stories/last-word/shots.js`) weiter wegziehen.
+  - Wichtig ist immer die *Bildbreite*: horizontaler Blickwinkel ≈ vertikaler × 9/16.
+- **Lichter nicht ausbrennen lassen:**
+  - Schwelle für Leuchten (Bloom) am Tag ≥ 1,0, damit Augen und Gesichter nicht leuchten.
+  - Sprechblasen nicht reinweiß.
+  - In Nahaufnahmen von Gläsern und Lampen das Leuchten reduzieren.
+- **Wörter und Sprechblasen vor Dächern oder Figuren:** `material.depthTest = false`.
+- **Lange Arme oder Zangen:** Die Zeichenfläche der Figur ist 900 px breit. Die Zange zielt mit `aimTongs()` exakt auf einen Weltpunkt, etwa den Mund.
+- **Kontaktbogen:**
+  - `python3 pipeline/preview_sheet.py <story> 0,0.5,1 bogen.jpg`, mit Anfang, Mitte und Ende jeder Einstellung.
+  - Vor dem Gesamt-Render jede Einstellung ansehen.
+  - Prüfen auf: zu nah, zu hell, verdeckt, abgeschnitten.
+
 ## Allgemein
 - **Keine Wasserzeichen** – weder sichtbar noch unhörbar (Nutzer-Wunsch). Deshalb **kein Chatterbox** (setzt ein unhörbares Perth-Wasserzeichen); Stimmen nur über Kokoro oder andere Modelle ohne Wasserzeichen.
 - **Keine fremden Stimmen klonen** (z. B. Erzähler aus Vorlage-Videos) – nur Stimmen, an denen der Nutzer die Rechte hat.

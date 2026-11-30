@@ -44,10 +44,18 @@ function serve() {
   }
 
   const timeline = JSON.parse(fs.readFileSync(path.join(outDir, 'timeline.json'), 'utf8'));
+  // --range a:b rendert nur die Shots a..b-1 (fuer paralleles Rendern), --out Dateiname
+  const [ra, rb] = (opt('--range', `0:${timeline.shots.length}`)).split(':').map(Number);
+  const outFile = path.join(outDir, opt('--out', 'video_noaudio.mp4'));
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', path.join(outDir, 'video_noaudio.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now(); let total = 0;
-  for (const shot of timeline.shots) {
+  if (ra > 0) {                                   // letztes Bild des vorherigen Shots vorbereiten (fuer Ueberblendung/Wisch)
+    const pv = timeline.shots[ra - 1];
+    await page.evaluate(([id, d, x]) => window.studio.build(id, d, x), [pv.id, pv.frames / FPS, { in: 0, out: null }]);
+    await page.evaluate((t) => window.studio.frame(t, 0.5), (pv.frames - 1) / FPS);
+  }
+  for (const shot of timeline.shots.slice(ra, rb)) {
     const frames = shot.frames;
     await page.evaluate(([id, d, x]) => window.studio.build(id, d, x), [shot.id, frames / FPS, { in: shot.in ?? shot.dissolve ?? 0, out: shot.out || null }]);
     for (let i = 0; i < frames; i++) {
