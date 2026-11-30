@@ -78,7 +78,7 @@ The story goes he even conned Al Capone, by giving his money back.
 He borrowed fifty thousand, returned every cent, and Capone tipped him five grand for his honesty.
 Eventually, the police caught him printing fake money.
 He escaped from jail on a rope of bedsheets.
-They caught him again and sent him to Alcatraz.
+They arrested him again and sent him to Alcatraz.
 When he died in 1947, someone filled out his death certificate.
 Under "occupation," they wrote: "apprentice salesman."
 Not bad for an apprentice.
@@ -131,7 +131,7 @@ Das Paris der 1920er ist goldbraun und warm, nachts blau mit Gold.
 | 24 | He borrowed fifty thousand, returned every cent, and Capone tipped him five grand for his honesty. | Koffer mit Geld geht hin und zurück, dann schiebt Capone ein kleines Bündel rüber; Lustig lächelt | Fahrt hin und her | Überblendung |
 | 25 | Eventually, the police caught him printing fake money. | Razzia, Blitzlicht, Druckplatten | heran | harter Schnitt |
 | 26 | He escaped from jail on a rope of bedsheets. | Gefängnisfenster bei Nacht, Bettlaken-Seil hängt außen herunter, Scheinwerfer | Kran abwärts am Seil | Überblendung |
-| 27 | They caught him again and sent him to Alcatraz. | Alcatraz im Nebel, Fähre, Möwen | langsam heran | Überblendung |
+| 27 | They arrested him again and sent him to Alcatraz. | Alcatraz im Nebel, Fähre, Möwen | langsam heran | Überblendung |
 | 28 | When he died in 1947, someone filled out his death certificate. | Schreibtisch mit Lampe, Formular, Füller schreibt | Kran abwärts | Überblendung |
 | 29 | Under "occupation," they wrote: "apprentice salesman." | Nahaufnahme: Feld OCCUPATION, Schrift erscheint „apprentice salesman“ | ganz langsam heran | Überblendung |
 | 30 | Not bad for an apprentice. | Schlussbild: der Eiffelturm bei Nacht, darauf kurz das Schild „SOLD“ (Rückgriff auf Beat 1), Lustigs Melone liegt auf einer Bank davor | langsames Zurückziehen | Überblendung |
