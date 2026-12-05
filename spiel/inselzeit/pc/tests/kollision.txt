@@ -1,0 +1,92 @@
+# Kollisionspruefung: gegen Baeume, Haus, Briefkasten, Felsen, Palme, Wasser, Teich und Stegkante laufen
+rmsave
+seed 3
+time 2026-12-05 11:00
+wait 5
+press A
+wait 5
+hold B 2
+press A
+wait 60
+press A
+wait 60
+press A
+wait 60
+press A
+wait 60
+press A
+wait 60
+press A
+wait 10
+teleport 360 366 3
+hold RIGHT 90
+shot k01_kiefer_links
+log
+teleport 424 366 2
+hold LEFT 90
+shot k02_kiefer_rechts
+log
+teleport 392 400 1
+hold UP 90
+shot k03_kiefer_unten
+log
+teleport 392 330 0
+hold DOWN 90
+shot k04_kiefer_oben
+log
+teleport 456 350 1
+hold UP 90
+shot k05_haus_tuer
+log
+teleport 410 300 3
+hold RIGHT 90
+shot k06_haus_links
+log
+teleport 456 262 0
+hold DOWN 90
+shot k07_haus_oben
+log
+teleport 512 300 2
+hold LEFT 90
+shot k08_haus_rechts
+log
+teleport 470 334 3
+hold RIGHT 90
+shot k09_briefkasten
+log
+teleport 400 500 0
+hold DOWN 200
+shot k10_strand_sued
+log
+teleport 390 232 2
+hold LEFT 200
+shot k11_teich_ost
+log
+teleport 544 600 2
+hold LEFT 90
+shot k12_steg_links
+log
+teleport 544 600 3
+hold RIGHT 90
+shot k13_steg_rechts
+log
+teleport 544 600 0
+hold DOWN 120
+shot k14_steg_ende
+log
+teleport 120 366 3
+hold RIGHT 90
+shot k15_palme_links
+log
+teleport 152 395 1
+hold UP 90
+shot k16_palme_unten
+log
+teleport 430 494 3
+hold RIGHT 90
+shot k17_fels_links
+log
+teleport 456 465 0
+hold DOWN 90
+shot k18_fels_oben
+log

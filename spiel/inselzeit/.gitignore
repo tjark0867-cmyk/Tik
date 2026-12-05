@@ -1,0 +1,9 @@
+build/
+romfs/
+gfx/
+*.elf
+*.smdh
+/inselzeit.3dsx
+pc/out*/
+pc/assets/
+pc/inselzeit_pc

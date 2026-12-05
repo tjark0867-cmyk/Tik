@@ -1,0 +1,16 @@
+# Laden: Titel mit Spielstand, Weiterspielen, naechster Tag -> Baum wieder voll
+seed 12
+time 2026-12-06 10:00
+wait 40
+shot l01_titel_mit_stand
+press A
+wait 30
+shot l02_weiter
+log
+teleport 536 316 1
+wait 10
+shot l03_baum_wieder_voll
+press A
+wait 80
+shot l04_neu_geschuettelt
+log

@@ -1,0 +1,63 @@
+# Funktionen: Tasche per X, Ablegen, Essen, Speichern/Laden, Tageswechsel, Titel mit Spielstand
+rmsave
+seed 11
+time 2026-12-05 09:00
+wait 5
+press A
+wait 5
+press A
+wait 60
+press A
+wait 60
+press A
+wait 60
+press A
+wait 60
+press A
+wait 10
+# Apfelbaum schuetteln und alle Aepfel einsammeln
+teleport 536 316 1
+press A
+wait 80
+teleport 521 312 1
+press Y
+wait 5
+teleport 551 312 1
+press Y
+wait 5
+teleport 536 323 1
+press Y
+wait 5
+log
+shot f01_drei_aepfel
+# Tasche mit X, Apfel waehlen, Knopf Essen
+press X
+wait 3
+press RIGHT
+wait 3
+shot f02_cursor
+press A
+wait 3
+shot f03_knopf
+press A
+wait 40
+shot f04_gegessen
+press A
+wait 5
+# Ablegen (zweiter Knopf)
+press A
+press RIGHT
+press A
+wait 5
+shot f05_abgelegt
+press B
+press B
+wait 5
+log
+# Speichern und Beenden
+press START
+press DOWN
+press DOWN
+press A
+wait 5
+log

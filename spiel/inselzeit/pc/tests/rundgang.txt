@@ -1,0 +1,83 @@
+# Rundgang: Titel, neues Spiel, Laufen, Baum schuetteln, Tasche, Karte, Angeln, Nacht, Pause
+rmsave
+seed 7
+time 2026-12-05 10:30
+wait 40
+shot 01_titel
+press A
+wait 30
+shot 02_intro
+wait 60
+press A
+wait 80
+press A
+wait 90
+press A
+wait 90
+press A
+wait 10
+shot 03_start
+hold DOWN 40
+shot 04_laufen
+wait 5
+teleport 536 316 1
+wait 10
+press A
+wait 14
+shot 05_schuetteln
+wait 60
+shot 06_obst_am_boden
+press A
+wait 3
+press A
+wait 3
+press A
+wait 20
+shot 07_aufgehoben
+tap 50 88
+wait 5
+shot 08_tasche_auswahl
+tap 155 52
+wait 5
+shot 09_karte
+tap 250 52
+wait 5
+shot 10_fischbuch
+tap 55 52
+wait 5
+teleport 544 632 0
+wait 30
+fastfish 1
+autocatch 1
+press A
+wait 8
+shot 11_auswerfen
+wait 30
+shot 12_warten
+wait 400
+shot 13_gefangen
+log
+wait 120
+press A
+wait 100
+press A
+wait 60
+press A
+wait 20
+shot 14_nach_fang
+log
+time 2026-12-05 21:30
+teleport 456 340 0
+wait 60
+shot 15_nacht
+time 2026-12-05 18:20
+wait 30
+shot 16_abend
+press START
+wait 10
+shot 17_pause
+press DOWN
+press A
+wait 20
+shot 18_gespeichert
+quit
