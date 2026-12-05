@@ -17,6 +17,8 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from pixel import *  # noqa: F401,F403
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GFX = os.path.join(ROOT, "gfx")
 SRC = os.path.join(ROOT, "source")
@@ -24,7 +26,7 @@ PCA = os.path.join(ROOT, "pc", "assets")
 PREVIEW = os.environ.get("INSEL_PREVIEW")  # optionaler Ordner fuer Vorschaubilder
 
 TILE = 16
-MAP_W, MAP_H = 56, 44
+MAP_W, MAP_H = 64, 50
 
 # Kachel-Arten (muessen zu game.h passen)
 T_SEA, T_POND, T_SAND, T_GRASS, T_PATH, T_PIER = range(6)
@@ -42,93 +44,42 @@ def add(name, img):
 # ---------------------------------------------------------------------------
 # Hilfsfunktionen
 # ---------------------------------------------------------------------------
-def hexc(s, a=255):
-    s = s.lstrip("#")
-    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
-
-
-def smooth_noise(w, h, cell, seed):
-    r = np.random.RandomState(seed)
-    gw, gh = w // cell + 4, h // cell + 4
-    small = r.rand(gh, gw).astype(np.float32)
-    big = Image.fromarray(small).resize((gw * cell, gh * cell), Image.BICUBIC)
-    a = np.array(big, dtype=np.float32)[cell:cell + h, cell:cell + w]
-    return np.clip(a, 0, 1)
-
-
-def dilate4(m):
-    o = m.copy()
-    o[1:, :] |= m[:-1, :]
-    o[:-1, :] |= m[1:, :]
-    o[:, 1:] |= m[:, :-1]
-    o[:, :-1] |= m[:, 1:]
-    return o
-
-
-def dilate8(m):
-    o = dilate4(m)
-    o[1:, 1:] |= m[:-1, :-1]
-    o[1:, :-1] |= m[:-1, 1:]
-    o[:-1, 1:] |= m[1:, :-1]
-    o[:-1, :-1] |= m[1:, 1:]
-    return o
-
-
-def ellipse_mask(w, h, cx, cy, rx, ry):
-    yy, xx = np.mgrid[0:h, 0:w]
-    return ((xx + 0.5 - cx) / rx) ** 2 + ((yy + 0.5 - cy) / ry) ** 2 <= 1.0
-
-
-def canvas(w, h):
-    return np.zeros((h, w, 4), np.uint8)
-
-
-def paint(arr, mask, color):
-    arr[mask] = color
-
-
-def outline_auto(arr, color=(46, 34, 32, 255), use8=False):
-    m = arr[:, :, 3] > 0
-    o = (dilate8(m) if use8 else dilate4(m)) & ~m
-    arr[o] = color
-    return arr
-
-
-def from_ascii(rows, pal, outline=(46, 34, 32, 255), use8=False):
-    h = len(rows)
-    w = max(len(r) for r in rows)
-    arr = canvas(w, h)
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch in pal:
-                arr[y, x] = pal[ch]
-    if outline is not None:
-        outline_auto(arr, outline, use8)
-    return arr
-
-
-def shade(c, f):
-    return (int(min(255, c[0] * f)), int(min(255, c[1] * f)), int(min(255, c[2] * f)), c[3])
-
-
-def lerpc(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(4))
-
-
 # ---------------------------------------------------------------------------
 # Karte
 # ---------------------------------------------------------------------------
+# Gebaeude: Grundflaeche (Kacheln) und Bildgroesse; Anker = linke Kachel der unteren Reihe
+BUILDINGS = {
+    "OBJ_HOUSE": dict(tw=3, th=2, sw=56, sh=64, behind=12, sprite="house", lit="house_lit",
+                      door=(28, 6), lights=[(17, 42), (40, 42)]),
+    "OBJ_HOUSE_JUNA": dict(tw=3, th=2, sw=56, sh=64, behind=12, sprite="house_juna", lit="house_lit",
+                           door=(28, 6), lights=[(17, 42), (40, 42)]),
+    "OBJ_HOUSE_FIETE": dict(tw=3, th=2, sw=56, sh=64, behind=12, sprite="house_fiete", lit="house_lit",
+                            door=(28, 6), lights=[(17, 42), (40, 42)]),
+    "OBJ_HOUSE_MILA": dict(tw=3, th=2, sw=56, sh=64, behind=12, sprite="house_mila", lit="house_lit",
+                           door=(28, 6), lights=[(17, 42), (40, 42)]),
+    "OBJ_SHOP": dict(tw=4, th=2, sw=72, sh=66, behind=14, sprite="shop", lit="shop_lit",
+                     door=(55, 7), lights=[(25, 47), (55, 44)]),
+    "OBJ_MUSEUM": dict(tw=5, th=3, sw=88, sh=82, behind=16, sprite="museum", lit="museum_lit",
+                       door=(44, 9), lights=[(20, 51), (68, 51), (44, 46)]),
+}
+
+
+def building_door_tile(kind, tx, ty):
+    b = BUILDINGS[kind]
+    sx = tx * TILE + (b["tw"] * TILE - b["sw"]) // 2
+    return (sx + b["door"][0]) // TILE, ty + 1
+
+
 def build_map():
     H, W = MAP_H, MAP_W
     ys, xs = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
-    cx, cy = 28.0, 21.0
+    cx, cy = 32.0, 24.0
     n = smooth_noise(W, H, 6, 3)
-    d = np.sqrt(((xs - cx) / 21.0) ** 2 + ((ys - cy) / 15.0) ** 2) + (n - 0.5) * 0.30
+    d = np.sqrt(((xs - cx) / 24.5) ** 2 + ((ys - cy) / 17.5) ** 2) + (n - 0.5) * 0.26
     land = d < 1.0
     n2 = smooth_noise(W, H, 5, 11)
-    grass = d < (0.84 + (n2 - 0.5) * 0.10)
+    grass = d < (0.84 + (n2 - 0.5) * 0.08)
 
-    # nur die groesste Landmasse behalten, Loecher fuellen
     def flood(mask, start):
         seen = np.zeros_like(mask)
         q = deque([start])
@@ -146,45 +97,84 @@ def build_map():
     ocean = flood(~land, (0, 0))
     land = ~ocean
     grass &= land
-    # Gras nie direkt am Meer: mindestens ein Sandstreifen
     for _ in range(2):
-        near_sea = dilate4(ocean)
-        grass &= ~near_sea
-        near_sea2 = dilate4(dilate4(ocean))
-        grass &= ~near_sea2
+        grass &= ~dilate4(ocean)
+        grass &= ~dilate4(dilate4(ocean))
 
     tiles = np.full((H, W), T_SEA, np.uint8)
     tiles[land] = T_SAND
     tiles[grass] = T_GRASS
 
-    # Teich im Nordwesten
+    # Teich im Osten
     pn = smooth_noise(W, H, 3, 21)
-    pond = ((xs - 19.0) / 4.8) ** 2 + ((ys - 14.5) / 3.2) ** 2 + (pn - 0.5) * 0.4 < 1.0
-    # Teich muss rundherum 2 Kacheln Gras haben
+    pond = ((xs - 49.5) / 4.0) ** 2 + ((ys - 25.0) / 2.8) ** 2 + (pn - 0.5) * 0.35 < 1.0
     safe = grass.copy()
     for _ in range(2):
         safe = ~dilate4(~safe)
     pond &= safe
     tiles[pond] = T_POND
 
-    # Haus
-    house_tx, house_ty = 27, 18  # linke obere Kachel der 3x2-Grundflaeche
-    # Weg vom Haus zum Steg
+    # Gebaeude (Anker: linke Kachel der unteren Reihe)
+    builds = [
+        ("OBJ_MUSEUM", 29, 14),
+        ("OBJ_SHOP", 39, 21),
+        ("OBJ_HOUSE", 21, 21),
+        ("OBJ_HOUSE_JUNA", 44, 15),
+        ("OBJ_HOUSE_FIETE", 16, 29),
+        ("OBJ_HOUSE_MILA", 41, 29),
+    ]
+    blocked = set()
+    foot = set()
+    for (k, tx, ty) in builds:
+        b = BUILDINGS[k]
+        for x in range(tx, tx + b["tw"]):
+            for y in range(ty - b["th"] + 1, ty + 1):
+                assert tiles[y, x] == T_GRASS, "Gebaeude %s nicht auf Gras (%d,%d)" % (k, x, y)
+                blocked.add((x, y))
+                foot.add((x, y))
+
+    # Wege
     path = []
-    for y in range(house_ty + 2, 24):
-        path.append((28, y))
-    for x in range(28, 34):
-        path.append((x, 23))
-    y = 24
-    while tiles[y, 33] == T_GRASS:
-        path.append((33, y))
+
+    def line(x0, y0, x1, y1):
+        if x0 == x1:
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                path.append((x0, y))
+        else:
+            for x in range(min(x0, x1), max(x0, x1) + 1):
+                path.append((x, y0))
+
+    # Dorfplatz
+    for y in range(19, 23):
+        for x in range(28, 36):
+            path.append((x, y))
+    mx, my = building_door_tile("OBJ_MUSEUM", 29, 14)
+    line(mx, my, mx, 18)
+    line(mx + 1, my, mx + 1, 18)
+    sx_, sy_ = building_door_tile("OBJ_SHOP", 39, 21)
+    line(sx_, sy_, sx_, 22)
+    line(36, 22, sx_, 22)
+    hx_, hy_ = building_door_tile("OBJ_HOUSE", 21, 21)
+    line(hx_, hy_, 27, hy_)
+    jx, jy = building_door_tile("OBJ_HOUSE_JUNA", 44, 15)
+    line(jx, jy, jx, 22)
+    line(sx_, 22, jx, 22)
+    fx, fy = building_door_tile("OBJ_HOUSE_FIETE", 16, 29)
+    line(fx, fy, 31, fy)
+    lx, ly = building_door_tile("OBJ_HOUSE_MILA", 41, 29)
+    line(32, ly, lx, ly)
+    # Hauptweg nach Sueden zum Steg
+    px = 31
+    y = 23
+    while tiles[y, px] in (T_GRASS, T_PATH):
+        path.append((px, y))
+        path.append((px + 1, y))
         y += 1
     for (x, y) in path:
-        if tiles[y, x] == T_GRASS:
+        if tiles[y, x] == T_GRASS and (x, y) not in foot:
             tiles[y, x] = T_PATH
 
     # Steg (2 Kacheln breit) am Suedstrand
-    px = 33
     y0 = max(y for y in range(H) if land[y, px] and land[y, px + 1])
     pier = []
     for y in range(y0 + 1, y0 + 6):
@@ -196,15 +186,15 @@ def build_map():
     pier_bottom = y0 + 5
 
     rnd = random.Random(42)
-    objs = []  # (type, tx, ty)
-    blocked = set()
-    for x in range(house_tx, house_tx + 3):
-        for y in range(house_ty, house_ty + 2):
-            blocked.add((x, y))
-    objs.append(("OBJ_HOUSE", house_tx, house_ty + 1))  # Anker: untere linke Kachel
-    mail = (house_tx + 3, house_ty + 2)
+    objs = []
+    for (k, tx, ty) in builds:
+        objs.append((k, tx, ty))
+    mail = (hx_ - 3, hy_)
     objs.append(("OBJ_MAILBOX", mail[0], mail[1]))
     blocked.add(mail)
+    sign = (27, 19)
+    objs.append(("OBJ_SIGN", sign[0], sign[1]))
+    blocked.add(sign)
 
     path_set = set(path)
     pond_d = dilate4(dilate4(pond))
@@ -214,14 +204,22 @@ def build_map():
     def far(p, lst, dist):
         return all(max(abs(p[0] - q[0]), abs(p[1] - q[1])) >= dist for q in lst)
 
-    house_zone = set((x, y) for x in range(house_tx - 2, house_tx + 6) for y in range(house_ty - 2, house_ty + 5))
+    zone = set()
+    for (k, tx, ty) in builds:
+        b = BUILDINGS[k]
+        for x in range(tx - 2, tx + b["tw"] + 2):
+            for y in range(ty - b["th"] - 2, ty + 4):
+                zone.add((x, y))
+    for (x, y) in (mail, sign):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                zone.add((x + dx, y + dy))
     cand = [(x, y) for y in range(H) for x in range(W)
-            if tiles[y, x] == T_GRASS and (x, y) not in path_set and (x, y) not in house_zone
+            if tiles[y, x] == T_GRASS and (x, y) not in path_set and (x, y) not in zone
             and not pond_d[y, x] and tiles[y + 1, x] in (T_GRASS, T_PATH) and tiles[y - 1, x] in (T_GRASS, T_PATH)
             and all(tiles[y + dy, x + dx] != T_SAND for dy in (-1, 0, 1) for dx in (-1, 0, 1))]
     rnd.shuffle(cand)
     for p in cand:
-        # kein Stamm direkt neben dem Weg
         if any((p[0] + dx, p[1] + dy) in path_set for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
             continue
         if far(p, trunks, 3):
@@ -235,23 +233,21 @@ def build_map():
         else:
             k = "OBJ_TREE_OAK" if rnd.random() < 0.6 else "OBJ_TREE_PINE"
         tree_list.append((k, p))
-    # Felsen: aus den restlichen Kandidaten mit Abstand
     rocks = []
     for p in cand:
         if len(rocks) >= 4:
             break
         if any((p[0] + dx, p[1] + dy) in path_set for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
             continue
-        if far(p, trunks, 2) and far(p, rocks, 6):
+        if far(p, trunks, 2) and far(p, rocks, 7):
             rocks.append(p)
-    # Palmen am Strand
     palms = []
     sand_c = [(x, y) for y in range(1, H - 1) for x in range(1, W - 1)
-              if tiles[y, x] == T_SAND and not sea_d[y, x] and abs(x - 33.5) > 3.5
+              if tiles[y, x] == T_SAND and not sea_d[y, x] and abs(x - (px + 0.5)) > 3.5
               and tiles[y + 1, x] == T_SAND]
     rnd.shuffle(sand_c)
     for p in sand_c:
-        if len(palms) >= 8:
+        if len(palms) >= 9:
             break
         if far(p, palms, 5) and far(p, trunks + rocks, 3):
             palms.append(p)
@@ -265,18 +261,17 @@ def build_map():
         objs.append(("OBJ_ROCK", p[0], p[1]))
         blocked.add(p)
 
-    # Begehbarkeit pruefen: alles Land muss vom Haus aus erreichbar sein
     walk = np.isin(tiles, [T_SAND, T_GRASS, T_PATH, T_PIER])
     for (x, y) in blocked:
         walk[y, x] = False
-    start = (house_ty + 2, house_tx + 1)
+    start = (hy_ + 1, hx_)
     reach = flood(walk, start)
     unreach = walk & ~reach
     assert not unreach.any(), "Unerreichbare Kacheln: %s" % list(zip(*np.nonzero(unreach)))
 
-    info = dict(house=(house_tx, house_ty), path=path, pier=pier, pier_top=pier_top,
+    info = dict(builds=builds, path=path, pier=pier, pier_top=pier_top,
                 pier_bottom=pier_bottom, pier_x=px, ocean=ocean, pond=pond, mail=mail,
-                start=((house_tx + 1) * TILE + 8, (house_ty + 2) * TILE + 12))
+                start=(hx_ * TILE + 8, hy_ * TILE + 12))
     return tiles, objs, info
 
 
@@ -428,11 +423,16 @@ def render_terrain(tiles, objs, info):
     flower_cols = [hexc(c)[:3] for c in ("#ffffff", "#ffe066", "#ff8fb0", "#ff6a5a", "#b98cff", "#ffb347")]
     r3 = np.random.RandomState(12)
     occupied = set((x, y) for (_, x, y) in objs)
-    hx, hy = info["house"]
+    near_b = set()
+    for (k, bx, by) in info["builds"]:
+        b = BUILDINGS[k]
+        for x in range(bx - 1, bx + b["tw"] + 1):
+            for y in range(by - b["th"], by + 2):
+                near_b.add((x, y))
     gtiles = [(x, y) for y in range(H) for x in range(W) if tiles[y, x] == T_GRASS
-              and (x, y) not in occupied and not (hx - 1 <= x <= hx + 3 and hy - 1 <= y <= hy + 2)]
+              and (x, y) not in occupied and (x, y) not in near_b]
     r3.shuffle(gtiles)
-    for (tx, ty) in gtiles[:70]:
+    for (tx, ty) in gtiles[:95]:
         col = np.array(flower_cols[r3.randint(len(flower_cols))], np.float32)
         for _ in range(r3.randint(2, 5)):
             x = tx * TILE + r3.randint(3, 13)
@@ -493,6 +493,11 @@ def render_terrain(tiles, objs, info):
     return Image.fromarray(terrain, "RGB"), f
 
 
+MINI_COLS = {"OBJ_HOUSE": ("#e0654f", "#8a3326"), "OBJ_HOUSE_JUNA": ("#4f8fe0", "#2a4f8a"),
+             "OBJ_HOUSE_FIETE": ("#4aa06a", "#24583a"), "OBJ_HOUSE_MILA": ("#9a6ad0", "#54347a"),
+             "OBJ_SHOP": ("#3f9e92", "#1f5a52"), "OBJ_MUSEUM": ("#efe4c8", "#8a7a5a")}
+
+
 def render_minimap(tiles, objs, info, scale=3):
     H, W = tiles.shape
     img = Image.new("RGBA", (W * scale, H * scale))
@@ -515,152 +520,11 @@ def render_minimap(tiles, objs, info, scale=3):
             d.ellipse([x * scale - 1, y * scale - 2, x * scale + scale, y * scale + scale - 1], fill=c)
         elif k == "OBJ_ROCK":
             d.rectangle([x * scale, y * scale, x * scale + scale - 1, y * scale + scale - 1], fill="#9a9a9a")
-        elif k == "OBJ_HOUSE":
-            d.rectangle([x * scale, (y - 1) * scale - 1, (x + 3) * scale - 1, (y + 1) * scale - 1], fill="#d9614c",
-                        outline="#7a3326")
-    return img
-
-
-# ---------------------------------------------------------------------------
-# Figur
-# ---------------------------------------------------------------------------
-OUT = (52, 36, 34, 255)
-SKIN = hexc("#f8cfa6")
-SKIN_SH = hexc("#e4ab84")
-HAIR = hexc("#7a4a2a")
-HAIR_HI = hexc("#a16a3e")
-SHIRT = hexc("#3fb0a3")
-SHIRT_SH = hexc("#2e8b82")
-PANTS = hexc("#4a5688")
-SHOE = hexc("#5a3e34")
-EYE = hexc("#2a1d1a")
-WHITE = (255, 255, 255, 255)
-CHEEK = hexc("#f2948a")
-MOUTH = hexc("#a0453e")
-
-
-def char_sprite(direction, frame, hold=False):
-    W, H = 16, 24
-    img = canvas(W, H)
-    yy, xx = np.mgrid[0:H, 0:W]
-
-    def part(mask, fill_fn):
-        o = dilate4(mask) & ~mask
-        img[o] = OUT
-        fill_fn(mask)
-
-    # Beine
-    legs = []
-    if direction in ("down", "up"):
-        for i, (a, b) in enumerate(((5, 6), (9, 10))):
-            bottom = 22
-            if frame == 1 and i == 0:
-                bottom = 21
-            if frame == 2 and i == 1:
-                bottom = 21
-            m = np.zeros((H, W), bool)
-            m[19:bottom + 1, a:b + 1] = True
-            legs.append(m)
-    else:
-        if frame == 0:
-            spots = ((6, 22), (9, 22))
-        elif frame == 1:
-            spots = ((4, 22), (10, 21))
-        else:
-            spots = ((7, 21), (8, 22))
-        for (a, bottom) in spots:
-            m = np.zeros((H, W), bool)
-            m[19:bottom + 1, a:a + 2] = True
-            legs.append(m)
-
-    def leg_fill(m):
-        img[m] = PANTS
-        rows = np.nonzero(m.any(axis=1))[0]
-        last = rows.max()
-        sel = m.copy()
-        sel[:last, :] = False
-        img[sel] = SHOE
-
-    for m in legs:
-        part(m, leg_fill)
-
-    body = ellipse_mask(W, H, 8.0, 16.7, 4.6, 3.9)
-
-    def body_fill(m):
-        img[m] = SHIRT
-        lower = m & (yy >= 19)
-        img[lower] = SHIRT_SH
-
-    part(body, body_fill)
-
-    # Arme
-    arms = []
-    if hold:
-        for a in (1, 13):
-            m = np.zeros((H, W), bool)
-            m[11:15, a:a + 2] = True
-            arms.append(m)
-    elif direction in ("down", "up"):
-        offs = {0: (15, 15), 1: (14, 16), 2: (16, 14)}[frame]
-        for (a, top) in ((2, offs[0]), (12, offs[1])):
-            m = np.zeros((H, W), bool)
-            m[top:top + 3, a:a + 2] = True
-            arms.append(m)
-    else:
-        a = {0: 7, 1: 5, 2: 9}[frame]
-        m = np.zeros((H, W), bool)
-        m[15:18, a:a + 2] = True
-        arms.append(m)
-
-    def arm_fill(m):
-        img[m] = SHIRT
-        rows = np.nonzero(m.any(axis=1))[0]
-        hand = m.copy()
-        if hold:
-            hand[rows.max():, :] = False
-            hand[:rows.min(), :] = False
-            hand[rows.min() + 1:, :] = False
-        else:
-            hand[:rows.max(), :] = False
-        img[hand] = SKIN
-
-    for m in arms:
-        part(m, arm_fill)
-
-    head = ellipse_mask(W, H, 8.0, 7.0, 7.3, 6.4)
-
-    def head_fill(m):
-        img[m] = SKIN
-        if direction == "down":
-            hair = m & ((yy <= 4) | ((yy == 5) & ~np.isin(xx, [4, 5, 10, 11])) | ((xx <= 2) & (yy <= 9)) |
-                        ((xx >= 13) & (yy <= 9)))
-            img[hair] = HAIR
-            img[2, 5:8] = HAIR_HI
-            img[3, 4] = HAIR_HI
-            for ex in (4, 10):
-                img[7:10, ex:ex + 2] = EYE
-                img[7, ex] = WHITE
-            img[10, 2:4] = CHEEK
-            img[10, 12:14] = CHEEK
-            img[11, 7:9] = MOUTH
-        elif direction == "up":
-            hair = m & (yy <= 10)
-            img[hair] = HAIR
-            img[3, 5:10] = HAIR_HI
-            img[2, 6:9] = HAIR_HI
-            img[11:13, :][m[11:13, :]] = SKIN_SH
-        else:  # Blick nach links
-            hair = m & ((yy <= 4) | (xx >= 9) | ((yy == 5) & (xx >= 4)))
-            img[hair] = HAIR
-            img[7:9, 9:11] = SKIN
-            img[8, 10] = SKIN_SH
-            img[2, 8:11] = HAIR_HI
-            img[7:10, 3:5] = EYE
-            img[7, 3] = WHITE
-            img[10, 4:6] = CHEEK
-            img[11, 2] = MOUTH
-
-    part(head, head_fill)
+        elif k in BUILDINGS:
+            b = BUILDINGS[k]
+            fill, line = MINI_COLS[k]
+            d.rectangle([x * scale, (y - b["th"] + 1) * scale - 2, (x + b["tw"]) * scale - 1, (y + 1) * scale - 1],
+                        fill=fill, outline=line)
     return img
 
 
@@ -800,74 +664,6 @@ def rock_sprite():
     img[9, 11:14] = hexc("#7a7a80")
     o = dilate4(m) & ~m
     img[o] = hexc("#3d3d44")
-    return img
-
-
-def house_sprite(lit=False):
-    W, H = 56, 64
-    img = canvas(W, H)
-    yy, xx = np.mgrid[0:H, 0:W]
-    wall = (xx >= 5) & (xx <= 50) & (yy >= 28) & (yy <= 63)
-    img[wall] = hexc("#f6e7c8")
-    img[wall & (yy >= 58)] = hexc("#e2cfa8")
-    # Holzbalken an den Ecken
-    for x0 in (5, 47):
-        img[28:64, x0:x0 + 4] = hexc("#b27b4c")
-        img[28:64, x0 + 3] = hexc("#8e5f38")
-    o = dilate4(wall) & ~wall
-    img[o] = OUT
-    # Fenster
-    win_col = hexc("#ffe08a") if lit else hexc("#8fd3f0")
-    win_hi = hexc("#fff4c4") if lit else hexc("#c9eefc")
-    for x0 in (12, 35):
-        w = (xx >= x0) & (xx <= x0 + 9) & (yy >= 37) & (yy <= 46)
-        img[dilate4(w) & ~w] = hexc("#7a5030")
-        img[w] = win_col
-        img[37:40, x0:x0 + 3] = win_hi
-        img[37:47, x0 + 4:x0 + 6] = hexc("#7a5030")
-        img[41:43, x0:x0 + 10] = hexc("#7a5030")
-        # Blumenkasten
-        img[48:51, x0 - 1:x0 + 11] = hexc("#9a6a3e")
-        for i in range(x0, x0 + 10, 3):
-            img[47, i] = hexc("#ff7aa0")
-            img[47, i + 1] = hexc("#ffd84a")
-    if lit:
-        # Nacht-Overlay: nur die leuchtenden Scheiben, der Rest bleibt durchsichtig
-        panes = np.zeros((H, W), bool)
-        for x0 in (12, 35):
-            panes |= (xx >= x0) & (xx <= x0 + 9) & (yy >= 37) & (yy <= 46)
-            panes &= ~((xx >= x0 + 4) & (xx <= x0 + 5) & (yy >= 37) & (yy <= 46))
-            panes &= ~((yy >= 41) & (yy <= 42) & (xx >= x0) & (xx <= x0 + 9))
-        out = canvas(W, H)
-        out[panes] = img[panes]
-        return out
-    # Tuer
-    door = (xx >= 22) & (xx <= 33) & (yy >= 42) & (yy <= 63)
-    img[dilate4(door) & ~door & (yy < 64)] = OUT
-    img[door] = hexc("#9a6234")
-    img[door & ((xx == 27) | (xx == 28))] = hexc("#83532c")
-    img[door & (yy <= 44)] = hexc("#b0743f")
-    img[53:55, 30:32] = hexc("#ffd84a")
-    # Dach
-    roof = np.zeros((H, W), bool)
-    for y in range(4, 32):
-        t = (y - 4) / 27
-        hw = 14 + 14 * t
-        roof[y, int(28 - hw):int(28 + hw)] = True
-    roofc = hexc("#e0654f")
-    img[roof] = roofc
-    for y in range(4, 32):
-        if (y - 4) % 5 == 4:
-            img[y, :][roof[y, :]] = hexc("#b9473a")
-    img[roof & (yy < 12)] = hexc("#ec7c63")
-    img[roof & (yy >= 30)] = hexc("#a83e33")
-    ro = dilate4(roof) & ~roof
-    img[ro & (yy < 33)] = OUT
-    # Schornstein
-    ch = (xx >= 37) & (xx <= 42) & (yy >= 0) & (yy <= 10)
-    img[dilate4(ch) & ~ch & ~roof] = OUT
-    img[ch & ~roof] = hexc("#b5a49a")
-    img[ch & ~roof & (yy <= 1)] = hexc("#8d7d74")
     return img
 
 
@@ -1419,24 +1215,6 @@ SMALL_FRUIT = {
 # ---------------------------------------------------------------------------
 # UI
 # ---------------------------------------------------------------------------
-def rounded(w, h, r, fill, border=None, bw=2, shadow=None):
-    sc = 4
-    im = Image.new("RGBA", (w * sc, h * sc), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    if shadow:
-        d.rounded_rectangle([0, 2 * sc, w * sc - 1, h * sc - 1], r * sc, fill=shadow)
-        d.rounded_rectangle([0, 0, w * sc - 1, (h - 2) * sc - 1], r * sc, fill=border or fill)
-        d.rounded_rectangle([bw * sc, bw * sc, w * sc - 1 - bw * sc, (h - 2) * sc - 1 - bw * sc],
-                            max(1, (r - bw)) * sc, fill=fill)
-    elif border:
-        d.rounded_rectangle([0, 0, w * sc - 1, h * sc - 1], r * sc, fill=border)
-        d.rounded_rectangle([bw * sc, bw * sc, w * sc - 1 - bw * sc, h * sc - 1 - bw * sc],
-                            max(1, (r - bw)) * sc, fill=fill)
-    else:
-        d.rounded_rectangle([0, 0, w * sc - 1, h * sc - 1], r * sc, fill=fill)
-    return im.resize((w, h), Image.LANCZOS)
-
-
 def bottom_bg():
     w, h = 320, 240
     im = Image.new("RGBA", (w, h), hexc("#fbf2dc"))
@@ -1484,26 +1262,6 @@ def icon48(terrain_img):
     im.alpha_composite(palm, (10, 0))
     d.rectangle([0, 0, 47, 47], outline=hexc("#2a6f74"))
     return im
-
-
-def glow(size, color, power=1.6, alpha=200):
-    img = canvas(size, size)
-    yy, xx = np.mgrid[0:size, 0:size]
-    r = np.sqrt((xx + 0.5 - size / 2) ** 2 + (yy + 0.5 - size / 2) ** 2) / (size / 2)
-    a = np.clip(1 - r, 0, 1) ** power * alpha
-    img[..., 0] = color[0]
-    img[..., 1] = color[1]
-    img[..., 2] = color[2]
-    img[..., 3] = a.astype(np.uint8)
-    return img
-
-
-def ring(w, h, alpha=200):
-    img = canvas(w, h)
-    outer = ellipse_mask(w, h, w / 2, h / 2, w / 2, h / 2)
-    inner = ellipse_mask(w, h, w / 2, h / 2, w / 2 - 1.2, h / 2 - 1.0)
-    img[outer & ~inner] = (255, 255, 255, alpha)
-    return img
 
 
 # ---------------------------------------------------------------------------
@@ -1556,7 +1314,29 @@ def build_fonts():
 # ---------------------------------------------------------------------------
 # Hauptprogramm
 # ---------------------------------------------------------------------------
+SHIRT_ORDER = ["insel", "streifen", "blumen", "sonne", "wald"]
+HAT_ORDER = ["stroh", "muetze", "blumen"]
+NPC_ORDER = ["juna", "fiete", "mila", "lotte", "kiesel"]
+BUG_ORDER = ["kohlweissling", "zitronenfalter", "tagpfauenauge", "schwalbenschwanz", "libelle", "marienkaefer",
+             "hummel", "gluehwuermchen"]
+FOSSIL_ORDER = ["ammonit", "trilobit", "haizahn", "bernstein", "farn", "seeigel", "feder", "kralle"]
+SHEET_BUDGET = 520 * 1024  # Flaeche je Atlas-Blatt (passt sicher in 1024x1024)
+
+
+def pad16(arr):
+    h, w = arr.shape[:2]
+    out = canvas(16, 16)
+    x0 = (16 - w) // 2
+    y0 = max(0, (16 - h) // 2)
+    out[y0:y0 + min(h, 16), x0:x0 + w] = arr[:16]
+    return out
+
+
 def main():
+    import art_build
+    import art_chars
+    import art_items
+    import art_rooms
     os.makedirs(GFX, exist_ok=True)
     os.makedirs(PCA, exist_ok=True)
     for fn in os.listdir(GFX):
@@ -1571,24 +1351,43 @@ def main():
     names = {}
 
     def reg(name, img):
+        assert name not in names, name
         names[name] = add(name, img)
 
-    # Figur
-    for d in ("down", "up", "side"):
-        for f in range(3):
-            reg("player_%s_%d" % (d, f), char_sprite(d, f))
-    reg("player_hold", char_sprite("down", 0, hold=True))
+    # Spielfigur mit allen Hemden (je 10 Bilder: down0-2, up0-2, side0-2, hold)
+    for si, sname in enumerate(SHIRT_ORDER):
+        for n, arr in art_chars.char_set(art_chars.SHIRTS[sname]):
+            reg("pl_%d_%s" % (si, n), arr)
+    for k in HAT_ORDER:
+        f, sd = art_chars.hat_sprites(k)
+        reg("hat_%s_f" % k, f)
+        reg("hat_%s_s" % k, sd)
+    for npc in NPC_ORDER:
+        for n, arr in art_chars.char_set(art_chars.NPCS[npc], hold=False):
+            reg("npc_%s_%s" % (npc, n), arr)
     # Baeume usw.
     for k in ("apple", "cherry", "orange", "oak", "pine"):
         reg("tree_" + k, tree_sprite(k))
     reg("palm", palm_sprite())
     reg("rock", rock_sprite())
-    reg("house", house_sprite())
-    reg("house_lit", house_sprite(lit=True))
+    reg("house", art_build.house_sprite("player"))
+    reg("house_juna", art_build.house_sprite("juna"))
+    reg("house_fiete", art_build.house_sprite("fiete"))
+    reg("house_mila", art_build.house_sprite("mila"))
+    reg("house_lit", art_build.house_sprite("player", lit=True))
+    reg("shop", art_build.shop_sprite())
+    reg("shop_lit", art_build.shop_sprite(lit=True))
+    reg("museum", art_build.museum_sprite())
+    reg("museum_lit", art_build.museum_sprite(lit=True))
+    reg("sign", art_build.sign_sprite())
+    reg("dig_spot", art_build.dig_spot_sprite())
+    reg("hole", art_build.hole_sprite())
     reg("mailbox", mailbox_sprite())
     reg("shadow_tree", shadow_sprite(26, 9, 70))
     reg("shadow_small", shadow_sprite(12, 5, 80))
     reg("shadow_house", shadow_sprite(60, 12, 60))
+    reg("shadow_shop", shadow_sprite(78, 12, 60))
+    reg("shadow_museum", shadow_sprite(94, 14, 60))
     sizes = [(7, 4), (9, 5), (12, 6), (15, 8), (19, 10), (22, 11)]
     for i, (w, h) in enumerate(sizes):
         reg("fishshadow_%d" % (i + 1), fish_shadow(w, h))
@@ -1599,28 +1398,64 @@ def main():
     reg("ripple_2", ring(22, 8, 120))
     reg("sparkle_0", from_ascii([".w.", "www", ".w."], {"w": (255, 255, 255, 230)}, outline=None))
     reg("sparkle_1", from_ascii(["w.w", ".w.", "w.w"], {"w": (255, 255, 255, 160)}, outline=None))
-    reg("butterfly_0", from_ascii(["ww.ww", "wwkww", ".wkw.", "ww.ww"], {"w": WHITE, "k": hexc("#3a3030")},
-                                  outline=None))
-    reg("butterfly_1", from_ascii([".....", ".wkw.", "wwkww", "....."], {"w": WHITE, "k": hexc("#3a3030")},
-                                  outline=None))
     reg("glow_small", glow(9, (255, 240, 140), 1.3, 255))
     reg("glow_big", glow(40, (255, 214, 120), 1.5, 150))
     reg("excl", from_ascii([".rr.", ".rr.", ".rr.", ".rr.", "....", ".rr."], {"r": hexc("#ffffff")},
                            outline=hexc("#c0392b"), use8=True))
+    reg("heart", from_ascii([".rr.rr.", "rRrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."],
+                            {"r": hexc("#f0506a"), "R": hexc("#ffb0c0")}, outline=WHITE))
+    reg("note", from_ascii(["...kk", "...kK", "...k.", "...k.", ".kkk.", "kkkk.", ".kk.."],
+                           {"k": hexc("#3a2a26"), "K": hexc("#3a2a26")}, outline=WHITE))
     for k, (rows, pal) in SMALL_FRUIT.items():
         reg("fruit_" + k, from_ascii(rows, pal, outline=None))
     for k, (rows, pal) in ITEM_ART.items():
         reg("item_" + k, from_ascii(rows, {kk: v for kk, v in pal.items() if v is not None}))
+    reg("item_net", pad16(from_ascii(*art_items.ICONS["net"])))
+    reg("item_shovel", pad16(from_ascii(*art_items.ICONS["shovel"])))
+    for k in BUG_ORDER:
+        reg("item_" + k, pad16(from_ascii(*art_items.ICONS[k])))
+    for k in FOSSIL_ORDER:
+        reg("item_" + k, pad16(from_ascii(*art_items.ICONS[k])))
+    for k in SHIRT_ORDER:
+        sh = art_chars.SHIRTS[k]
+        reg("item_shirt_" + k, pad16(art_items.shirt_icon(sh["shirt"], sh["shirt_sh"], sh["pattern"])))
+    for k in HAT_ORDER:
+        rows, pal = art_items.HAT_ICONS[k]
+        reg("item_hat_" + k, pad16(from_ascii(rows, pal)))
+    reg("purse", art_items.bag_coin_icon())
+    reg("coin", art_items.coin_icon())
+    wb = art_items.bug_world_sprites()
+    for k in BUG_ORDER:
+        a0, a1 = wb[k]
+        reg("bug_%s_0" % k, a0)
+        reg("bug_%s_1" % k, a1)
+    reg("net_hoop", art_items.net_hoop())
+    reg("shovel_blade", art_items.shovel_blade())
+    rsprites, rooms = art_rooms.room_defs()
+    for k, arr in rsprites.items():
+        reg(k, arr)
     # UI
     reg("bottom_bg", bottom_bg())
     reg("slot", rounded(34, 34, 7, hexc("#f7e8c6"), hexc("#d9bf8c"), 2))
     reg("slot_sel", rounded(34, 34, 7, hexc("#fff6d8"), hexc("#f0a030"), 3))
+    reg("slot_off", rounded(34, 34, 7, hexc("#ece2cc"), hexc("#d4c8ae"), 2))
     reg("tab_on", rounded(92, 24, 8, hexc("#fffaf0"), hexc("#2e8a82"), 2))
     reg("tab_off", rounded(92, 24, 8, hexc("#cfe9e4"), hexc("#7fbfb6"), 2))
+    reg("subtab_on", rounded(94, 20, 7, hexc("#fff3cc"), hexc("#f08a20"), 2))
+    reg("subtab_off", rounded(94, 20, 7, hexc("#f7e8c6"), hexc("#d9bf8c"), 2))
     reg("button", rounded(96, 28, 9, hexc("#ffe7a8"), hexc("#c99a4a"), 2, shadow=hexc("#b08040")))
     reg("button_sel", rounded(96, 28, 9, hexc("#fff3cc"), hexc("#f08a20"), 3, shadow=hexc("#c07020")))
     reg("dialog", rounded(388, 72, 16, hexc("#fffaf0"), hexc("#8a6a4a"), 3, shadow=(40, 30, 20, 110)))
     reg("panel", rounded(210, 120, 14, hexc("#fffaf0"), hexc("#8a6a4a"), 3, shadow=(40, 30, 20, 110)))
+    reg("name_tag", rounded(84, 20, 9, hexc("#f08a3a"), hexc("#b05a1a"), 2))
+    for n in (2, 3, 4):
+        reg("choice_%d" % n, rounded(150, 14 + n * 20, 10, hexc("#fffaf0"), hexc("#8a6a4a"), 3,
+                                     shadow=(40, 30, 20, 110)))
+    reg("card", rounded(146, 44, 9, hexc("#fff8e6"), hexc("#d9bf8c"), 2))
+    reg("card_sel", rounded(146, 44, 9, hexc("#fff3cc"), hexc("#f08a20"), 3))
+    reg("card_off", rounded(146, 44, 9, hexc("#efe6d2"), hexc("#d4c8ae"), 2))
+    reg("stamp", from_ascii([".ttttt.", "tTTTTTt", "tTwTwTt", "tTTwTTt", "tTwTwTt", "tTTTTTt", ".ttttt."],
+                            {"t": hexc("#2e8a82"), "T": hexc("#3fb0a3"), "w": WHITE}, outline=WHITE))
     reg("arrow", from_ascii(["ooooooo", ".ooooo.", "..ooo..", "...o..."], {"o": hexc("#e08a2a")}, outline=None))
     reg("cursor", from_ascii(["o....", "oo...", "ooo..", "oooo.", "ooooo", "oooo.", "ooo..", "oo...", "o...."],
                              {"o": hexc("#f08a20")}, outline=hexc("#ffffff")))
@@ -1632,40 +1467,54 @@ def main():
     reg("logo", logo())
     reg("minimap", render_minimap(tiles, objs, info))
     reg("map_dot", from_ascii(["....", ".rr.", ".rr.", "...."], {"r": hexc("#ff3a3a")}, outline=WHITE))
+    reg("map_npc", from_ascii(["ww", "ww"], {"w": WHITE}, outline=hexc("#3a2a26")))
 
     fonts = build_fonts()
+    nsprites = len(images)
 
-    # Kulissen-Bild als eigenes Blatt
-    terrain_index = len(images)
-
-    # --- PNGs + t3s
-    sprite_names = []
+    # --- Atlas-Blaetter
+    sheets = [[]]
+    area = 0
+    sheet_of, sub_of = [], []
+    for i, (name, img) in enumerate(images):
+        a = (img.width + 2) * (img.height + 2)
+        if area + a > SHEET_BUDGET and sheets[-1]:
+            sheets.append([])
+            area = 0
+        area += a
+        sheet_of.append(len(sheets) - 1)
+        sub_of.append(len(sheets[-1]))
+        sheets[-1].append(i)
     for i, (name, img) in enumerate(images):
         fn = "%03d_%s.png" % (i, name)
         img.save(os.path.join(GFX, fn))
-        sprite_names.append(fn)
         raw = np.array(img.convert("RGBA"), np.uint8)
         with open(os.path.join(PCA, "%d.rgba" % i), "wb") as fh:
             fh.write(np.array([img.width, img.height], np.uint32).tobytes())
             fh.write(raw.tobytes())
-    with open(os.path.join(GFX, "sprites.t3s"), "w") as fh:
-        fh.write("--atlas -f rgba8888 -z auto --border=transparent\n")
-        for fn in sprite_names:
-            fh.write(fn + "\n")
-    terrain.save(os.path.join(GFX, "terrain.png"))
-    with open(os.path.join(GFX, "terrain.t3s"), "w") as fh:
-        fh.write("-f rgb565 -z auto\nterrain.png\n")
-    traw = np.array(terrain.convert("RGBA"), np.uint8)
-    with open(os.path.join(PCA, "%d.rgba" % terrain_index), "wb") as fh:
-        fh.write(np.array([terrain.width, terrain.height], np.uint32).tobytes())
-        fh.write(traw.tobytes())
+    for si, lst in enumerate(sheets):
+        with open(os.path.join(GFX, "sprites%d.t3s" % si), "w") as fh:
+            fh.write("--atlas -f rgba8888 -z auto --border=transparent\n")
+            for i in lst:
+                fh.write("%03d_%s.png\n" % (i, images[i][0]))
+    # grosse Bilder: eigene Texturen (rgb565)
+    bigs = [("terrain", terrain), ("room_shop", Image.fromarray(rooms[0]["bg"], "RGB")),
+            ("room_museum", Image.fromarray(rooms[1]["bg"], "RGB"))]
+    for bi, (bn, bimg) in enumerate(bigs):
+        bimg.save(os.path.join(GFX, bn + ".png"))
+        with open(os.path.join(GFX, bn + ".t3s"), "w") as fh:
+            fh.write("-f rgb565 -z auto\n%s.png\n" % bn)
+        raw = np.array(bimg.convert("RGBA"), np.uint8)
+        with open(os.path.join(PCA, "%d.rgba" % (nsprites + bi)), "wb") as fh:
+            fh.write(np.array([bimg.width, bimg.height], np.uint32).tobytes())
+            fh.write(raw.tobytes())
 
     icon48(terrain).save(os.path.join(ROOT, "icon.png"))
 
-    # --- assets.h
     def cname(n):
         return "IMG_" + n.upper()
 
+    # --- assets.h
     with open(os.path.join(SRC, "assets.h"), "w") as fh:
         fh.write("/* automatisch erzeugt von tools/gen_assets.py - nicht von Hand aendern */\n")
         fh.write("#ifndef ASSETS_H\n#define ASSETS_H\n\n")
@@ -1673,13 +1522,22 @@ def main():
         for name, idx in names.items():
             fh.write("  %s = %d,\n" % (cname(name), idx))
         fh.write("};\n")
-        fh.write("#define IMG_SPRITE_COUNT %d\n" % len(images))
-        fh.write("#define IMG_TERRAIN %d\n" % terrain_index)
-        fh.write("#define IMG_COUNT %d\n\n" % (terrain_index + 1))
+        fh.write("#define IMG_SPRITE_COUNT %d\n" % nsprites)
+        fh.write("#define IMG_NSHEETS %d\n" % len(sheets))
+        for bi, (bn, _) in enumerate(bigs):
+            fh.write("#define IMG_%s %d\n" % (bn.upper(), nsprites + bi))
+        fh.write("#define IMG_NBIG %d\n" % len(bigs))
+        fh.write("#define IMG_COUNT %d\n\n" % (nsprites + len(bigs)))
+        fh.write("static const char *const IMG_BIG_FILES[IMG_NBIG] = {%s};\n" %
+                 ",".join('"%s"' % bn for bn, _ in bigs))
+        fh.write("static const unsigned char IMG_SHEET[IMG_SPRITE_COUNT] = {%s};\n" % ",".join(map(str, sheet_of)))
+        fh.write("static const unsigned short IMG_SUB[IMG_SPRITE_COUNT] = {%s};\n" % ",".join(map(str, sub_of)))
         fh.write("static const unsigned short IMG_W[IMG_COUNT] = {")
-        fh.write(",".join(str(img.width) for _, img in images) + ",%d};\n" % terrain.width)
+        fh.write(",".join(str(img.width) for _, img in images) + "," +
+                 ",".join(str(b.width) for _, b in bigs) + "};\n")
         fh.write("static const unsigned short IMG_H[IMG_COUNT] = {")
-        fh.write(",".join(str(img.height) for _, img in images) + ",%d};\n\n" % terrain.height)
+        fh.write(",".join(str(img.height) for _, img in images) + "," +
+                 ",".join(str(b.height) for _, b in bigs) + "};\n\n")
         fh.write("typedef struct { short img; signed char xo, yo; unsigned short adv4; } Glyph;\n")
         chars = font_chars()
         fh.write("#define FONT_NCHARS %d\n" % len(chars))
@@ -1710,30 +1568,73 @@ def main():
         fh.write("#define START_X %d\n#define START_Y %d\n" % info["start"])
         fh.write("#define PIER_X %d\n#define PIER_TOP %d\n#define PIER_BOTTOM %d\n" %
                  (info["pier_x"], info["pier_top"], info["pier_bottom"]))
+        shadow = {"OBJ_SHOP": "IMG_SHADOW_SHOP", "OBJ_MUSEUM": "IMG_SHADOW_MUSEUM"}
+        fh.write("/* Gebaeude: Typ, Kacheln b/h, Bild b/h, hinterlaufbar, Bild, Nachtbild, Schatten, Tuer x/halbe Breite, "
+                 "Lichter */\n")
+        fh.write("static const BuildDef BUILD_DEFS[] = {\n")
+        for k, b in BUILDINGS.items():
+            lights = list(b["lights"]) + [(0, 0)] * (3 - len(b["lights"]))
+            fh.write("  {%s,%d,%d,%d,%d,%d,%s,%s,%s,%d,%d,%d,{%s}},\n" % (
+                k, b["tw"], b["th"], b["sw"], b["sh"], b["behind"], cname(b["sprite"]), cname(b["lit"]),
+                shadow.get(k, "IMG_SHADOW_HOUSE"), b["door"][0], b["door"][1], len(b["lights"]),
+                ",".join("{%d,%d}" % l for l in lights)))
+        fh.write("};\n#define NUM_BUILD_DEFS %d\n" % len(BUILDINGS))
+        fh.write("#endif\n")
+
+    # --- roomdata.h
+    hot_kinds = ["shopkeeper", "table", "curator", "aquarium", "pond", "case", "pedestal"]
+    with open(os.path.join(SRC, "roomdata.h"), "w") as fh:
+        fh.write("/* automatisch erzeugt von tools/gen_assets.py - nicht von Hand aendern */\n")
+        fh.write("#ifndef ROOMDATA_H\n#define ROOMDATA_H\n\n")
+        fh.write("enum { %s };\n" % ", ".join("HOT_" + k.upper() for k in hot_kinds))
+        for r in rooms:
+            R = r["name"].upper()
+            fh.write("static const RoomObjDef %s_OBJS[] = {\n" % R)
+            for o in r["objs"]:
+                fh.write("  {%s,%d,%d,%d,%d,%d,%d,%d},\n" % ((cname(o["img"]), o["x"], o["y"], o["base"]) +
+                                                          tuple(o["coll"])))
+            fh.write("};\n")
+            fh.write("static const RectDef %s_BLOCKS[] = {%s};\n" % (
+                R, ",".join("{%d,%d,%d,%d}" % b for b in r["blocks"])))
+            fh.write("static const HotDef %s_HOT[] = {\n" % R)
+            for (k, i, rc) in r["hot"]:
+                fh.write("  {HOT_%s,%d,%d,%d,%d,%d},\n" % ((k.upper(), i) + tuple(rc)))
+            fh.write("};\n")
+            tb = r["tables"] or [(0, 0)]
+            fh.write("static const short %s_TABLES[][2] = {%s};\n" % (R, ",".join("{%d,%d}" % t for t in tb)))
+        fh.write("static const RoomDef ROOMS[] = {\n")
+        for r in rooms:
+            R = r["name"].upper()
+            fh.write("  {%d,%d,IMG_ROOM_%s,%s_OBJS,%d,%s_BLOCKS,%d,{%d,%d,%d,%d},%d,%d,%d,%d,%d,%d,%d,%s_HOT,%d,"
+                     "%s_TABLES,%d},\n" % (
+                         r["w"], r["h"], R, R, len(r["objs"]), R, len(r["blocks"]), *r["bounds"],
+                         *r["door"], *r["entry"], *r["npc"], R, len(r["hot"]), R, len(r["tables"])))
+        fh.write("};\n")
+        fh.write("#define AQUA_SWIM_X0 %d\n#define AQUA_SWIM_Y0 %d\n#define AQUA_SWIM_X1 %d\n#define AQUA_SWIM_Y1 %d\n"
+                 % art_rooms.AQUA_SWIM)
+        fh.write("#define POND_SWIM_X0 %d\n#define POND_SWIM_Y0 %d\n#define POND_SWIM_X1 %d\n#define POND_SWIM_Y1 %d\n"
+                 % art_rooms.POND_SWIM)
+        fh.write("static const short MUS_CASES[8][2] = {%s};\n" %
+                 ",".join("{%d,%d}" % c for c in art_rooms.CASES))
+        fh.write("static const short MUS_PEDESTALS[8][2] = {%s};\n" %
+                 ",".join("{%d,%d}" % c for c in art_rooms.PEDESTALS))
         fh.write("#endif\n")
 
     # Kontrolle
-    sym = {T_SEA: "~", T_POND: "o", T_SAND: ".", T_GRASS: ",", T_PATH: "=", T_PIER: "#"}
-    grid = [[sym[int(v)] for v in row] for row in tiles]
-    for (k, x, y) in objs:
-        grid[y][x] = {"OBJ_HOUSE": "H", "OBJ_MAILBOX": "M", "OBJ_PALM": "P", "OBJ_ROCK": "R",
-                      "OBJ_TREE_APPLE": "a", "OBJ_TREE_CHERRY": "c", "OBJ_TREE_ORANGE": "g",
-                      "OBJ_TREE_OAK": "T", "OBJ_TREE_PINE": "N"}[k]
-    print("\n".join("".join(r) for r in grid))
-    print("Bilder:", len(images), " Objekte:", len(objs))
+    tot = sum((img.width + 2) * (img.height + 2) for _, img in images)
+    print("Bilder: %d  Objekte: %d  Atlas-Blaetter: %d  Flaeche: %d" % (len(images), len(objs), len(sheets), tot))
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         terrain.save(os.path.join(PREVIEW, "terrain.png"))
-        # Kontaktbogen der Sprites
-        sheet = Image.new("RGBA", (640, 640), (90, 140, 110, 255))
+        sheet = Image.new("RGBA", (900, 900), (90, 140, 110, 255))
         x = y = 2
         rowh = 0
         for name, img in images:
-            if name.startswith("f"):
+            if name.startswith("f") and name[1].isdigit():
                 continue
-            if img.width > 120:
+            if img.width > 160:
                 continue
-            if x + img.width * 2 > 638:
+            if x + img.width * 2 > 898:
                 x = 2
                 y += rowh + 2
                 rowh = 0

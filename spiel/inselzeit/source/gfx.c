@@ -133,3 +133,18 @@ int gfx_wrap(int font, const char *s, float maxw, char lines[][128], int maxline
 		strcpy(lines[n++], cur);
 	return n;
 }
+
+/* 1234567 -> "1.234.567" */
+void fmt_money(char *buf, int n, uint32_t v)
+{
+	char tmp[16];
+	int len = snprintf(tmp, sizeof tmp, "%u", (unsigned)v);
+	int o = 0;
+	for (int i = 0; i < len && o < n - 1; i++) {
+		if (i > 0 && (len - i) % 3 == 0 && o < n - 1)
+			buf[o++] = '.';
+		if (o < n - 1)
+			buf[o++] = tmp[i];
+	}
+	buf[o] = 0;
+}

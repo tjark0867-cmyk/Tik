@@ -1,0 +1,28 @@
+# Spielstand aus Version 1 uebernehmen
+rmsave
+seed 4
+time 2026-12-05 10:00
+wait 5
+press A
+wait 10
+skip
+wait 5
+give 2 4
+give 20
+teleport 600 500 2
+makev1
+title
+wait 30
+shot e01_titel
+press A
+wait 80
+shot e02_neuigkeiten
+skip
+wait 10
+dump
+log
+shot e03_weiter
+press START
+press A
+wait 5
+quit

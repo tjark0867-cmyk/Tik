@@ -1,0 +1,100 @@
+# Bewohner: Kennenlernen, Plaudern, Geschenk, Wunsch, Freundschafts-Geschenk
+rmsave
+seed 3
+time 2026-12-05 11:00
+wait 5
+press A
+wait 10
+press B
+press B
+press B
+press B
+press B
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+give 2 3
+give 12
+give 7
+dump
+near 0
+press A
+wait 3
+shot b01_juna_intro
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+shot b02_juna_menu
+# Plaudern
+press A
+wait 90
+shot b03_juna_plaudern
+press A
+wait 5
+near 0
+press A
+wait 80
+press DOWN
+press A
+wait 5
+shot b04_geschenk_auswahl
+press A
+wait 90
+shot b05_geschenk_dank
+press A
+wait 10
+# Fiete und Mila
+near 1
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+shot b06_fiete
+press B
+wait 80
+press A
+wait 5
+near 2
+press A
+wait 80
+press A
+wait 80
+shot b07_mila
+press B
+wait 80
+press A
+wait 5
+dump
+# Freundschafts-Geschenk
+friend 0 12
+near 0
+press A
+wait 100
+shot b08_belohnung
+press A
+wait 10
+press A
+wait 10
+dump
+log
+# Kleidung: Sonnenhemd anziehen
+tap 70 87
+wait 3
+tap 70 87
+wait 3
+shot b09_tasche_hemd
+log
+quit

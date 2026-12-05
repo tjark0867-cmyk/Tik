@@ -1,0 +1,130 @@
+# Insekten fangen, Fossil graben, Museum spenden, Sammlung, Karte
+rmsave
+seed 9
+time 2026-12-05 12:00
+wait 5
+press A
+wait 10
+press B
+press B
+press B
+press B
+press B
+press B
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+press A
+wait 5
+give 26
+give 27
+give 14
+give 21
+# Kescher ausruesten (Platz 1)
+equip 1
+teleport 420 330 0
+wait 400
+dump
+tobug
+wait 2
+shot c01_vor_insekt
+press A
+wait 8
+shot c02_schwung
+wait 30
+shot c03_gefangen
+skip
+wait 10
+# Graben: Schaufel (Platz 2), Grabstelle 1 bei (408,314)
+equip 2
+teleport 408 302 0
+wait 30
+shot c04_grabstelle
+press A
+wait 14
+shot c05_graben
+wait 30
+shot c06_fossil
+skip
+wait 10
+dump
+log
+# ins Museum
+teleport 504 262 1
+stick 0 -1 30
+wait 60
+shot c07_museum
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+shot c08_kiesel_menu
+press A
+wait 5
+shot c09_spenden_auswahl
+press A
+wait 90
+shot c10_spende_dank
+press A
+wait 80
+press A
+wait 80
+press A
+wait 10
+shot c11_weiter_spenden
+press A
+wait 90
+press A
+wait 10
+press A
+wait 10
+press A
+wait 10
+press A
+wait 10
+press B
+wait 60
+press A
+wait 10
+dump
+# im Museum herumlaufen
+skip
+wait 5
+stick -1 0 70
+wait 5
+shot c12_museum_links
+teleport 90 84 1
+stick 0 -1 4
+wait 30
+shot c13_aquarium
+teleport 280 84 1
+stick 0 -1 4
+wait 30
+shot c14_vitrinen
+teleport 280 140 1
+wait 30
+shot c14b_sockel
+# Sammlung und Karte
+tap 260 52
+wait 3
+shot c15_sammlung
+tap 160 78
+wait 3
+shot c16_insekten
+tap 260 78
+wait 3
+shot c17_fossilien
+tap 160 52
+wait 3
+shot c18_karte
+quit

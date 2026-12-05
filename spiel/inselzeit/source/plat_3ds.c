@@ -8,7 +8,7 @@
 #include "game.h"
 
 static C3D_RenderTarget *target[2];
-static C2D_SpriteSheet sheet, terr;
+static C2D_SpriteSheet sheets[IMG_NSHEETS], bigs[IMG_NBIG];
 static C2D_Image imgs[IMG_COUNT];
 static bool audio_ok;
 
@@ -27,9 +27,19 @@ int plat_init(void)
 	C2D_Prepare();
 	target[SCR_TOP] = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
 	target[SCR_BOTTOM] = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-	sheet = C2D_SpriteSheetLoad("romfs:/gfx/sprites.t3x");
-	terr = C2D_SpriteSheetLoad("romfs:/gfx/terrain.t3x");
-	if (!sheet || !terr) {
+	bool ok = true;
+	char path[64];
+	for (int i = 0; i < IMG_NSHEETS; i++) {
+		snprintf(path, sizeof path, "romfs:/gfx/sprites%d.t3x", i);
+		sheets[i] = C2D_SpriteSheetLoad(path);
+		ok = ok && sheets[i];
+	}
+	for (int i = 0; i < IMG_NBIG; i++) {
+		snprintf(path, sizeof path, "romfs:/gfx/%s.t3x", IMG_BIG_FILES[i]);
+		bigs[i] = C2D_SpriteSheetLoad(path);
+		ok = ok && bigs[i];
+	}
+	if (!ok) {
 		consoleInit(GFX_BOTTOM, NULL);
 		printf("Grafiken nicht gefunden (romfs).\nSTART zum Beenden.\n");
 		while (aptMainLoop()) {
@@ -41,8 +51,9 @@ int plat_init(void)
 		return 0;
 	}
 	for (int i = 0; i < IMG_SPRITE_COUNT; i++)
-		imgs[i] = C2D_SpriteSheetGetImage(sheet, i);
-	imgs[IMG_TERRAIN] = C2D_SpriteSheetGetImage(terr, 0);
+		imgs[i] = C2D_SpriteSheetGetImage(sheets[IMG_SHEET[i]], IMG_SUB[i]);
+	for (int i = 0; i < IMG_NBIG; i++)
+		imgs[IMG_SPRITE_COUNT + i] = C2D_SpriteSheetGetImage(bigs[i], 0);
 	for (int i = 0; i < IMG_COUNT; i++)
 		C3D_TexSetFilter(imgs[i].tex, GPU_NEAREST, GPU_NEAREST);
 	audio_ok = R_SUCCEEDED(ndspInit());
@@ -57,8 +68,12 @@ void plat_exit(void)
 {
 	if (audio_ok)
 		ndspExit();
-	C2D_SpriteSheetFree(sheet);
-	C2D_SpriteSheetFree(terr);
+	for (int i = 0; i < IMG_NSHEETS; i++)
+		if (sheets[i])
+			C2D_SpriteSheetFree(sheets[i]);
+	for (int i = 0; i < IMG_NBIG; i++)
+		if (bigs[i])
+			C2D_SpriteSheetFree(bigs[i]);
 	C2D_Fini();
 	C3D_Fini();
 	gfxExit();

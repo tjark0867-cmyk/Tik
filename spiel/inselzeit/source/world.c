@@ -16,10 +16,10 @@ typedef struct { int id, img; float x0, y0, x1, y1; int t, delay; bool active; }
 #define MAX_FALL 8
 static Falling falls[MAX_FALL];
 
-typedef struct { float x, y, vx, vy; int t; uint32_t col; bool on; } Critter;
-#define MAX_BUTTERFLY 5
-#define MAX_FIREFLY 8
-static Critter bflies[MAX_BUTTERFLY], ffly[MAX_FIREFLY];
+/* Grabstellen-Kacheln */
+static short dig_tiles[MAP_W * MAP_H];
+static int n_dig;
+
 typedef struct { float x, y; int t; } Sparkle;
 #define MAX_SPARKLE 10
 static Sparkle sparkles[MAX_SPARKLE];
@@ -85,6 +85,32 @@ int world_obj_at_tile(int tx, int ty)
 	return objgrid[ty][tx] - 1;
 }
 
+const BuildDef *build_def(int type)
+{
+	for (int i = 0; i < NUM_BUILD_DEFS; i++)
+		if (BUILD_DEFS[i].type == type)
+			return &BUILD_DEFS[i];
+	return NULL;
+}
+
+bool is_building(int type) { return build_def(type) != NULL; }
+
+static void build_sprite_pos(const MapObj *m, const BuildDef *b, float *sx, float *sy)
+{
+	*sx = m->tx * TILE + (b->tw * TILE - b->sw) / 2;
+	*sy = (m->ty + 1) * TILE - b->sh;
+}
+
+void building_door(int obj, float *x, float *y)
+{
+	const MapObj *m = &MAP_OBJS[obj];
+	const BuildDef *b = build_def(m->type);
+	float sx, sy;
+	build_sprite_pos(m, b, &sx, &sy);
+	*x = sx + b->door_x;
+	*y = (m->ty + 1) * TILE + 7;
+}
+
 /* Kollision Fuss-Rechteck gegen Kreis */
 static bool box_circle(float bx0, float by0, float bx1, float by1, float cx, float cy, float r)
 {
@@ -112,7 +138,7 @@ bool box_free(float x, float y)
 			return false;
 	}
 	int tx = (int)floorf(x / TILE), ty = (int)floorf(y / TILE);
-	for (int dy = -2; dy <= 2; dy++)
+	for (int dy = -2; dy <= 3; dy++)
 		for (int dx = -2; dx <= 2; dx++) {
 			int o = world_obj_at_tile(tx + dx, ty + dy);
 			if (o < 0)
@@ -120,9 +146,18 @@ bool box_free(float x, float y)
 			const MapObj *m = &MAP_OBJS[o];
 			float bx = m->tx * TILE, by = m->ty * TILE;
 			bool hit = false;
+			const BuildDef *bd = build_def(m->type);
+			if (bd) {
+				float sx, sy;
+				build_sprite_pos(m, bd, &sx, &sy);
+				hit = !(x1 < sx + 1 || x0 > sx + bd->sw - 2 || y1 < sy + bd->behind || y0 > by + TILE - 1);
+				if (hit)
+					return false;
+				continue;
+			}
 			switch (m->type) {
-			case OBJ_HOUSE:
-				hit = !(x1 < bx - 3 || x0 > bx + 51 || y1 < by - TILE - 20 || y0 > by + TILE - 1);
+			case OBJ_SIGN:
+				hit = box_circle(x0, y0, x1, y1, bx + 8, by + 12, 6);
 				break;
 			case OBJ_ROCK:
 				hit = !(x1 < bx - 3 || x0 > bx + 19 || y1 < by + 4 || y0 > by + 13);
@@ -151,9 +186,10 @@ void world_init(void)
 	for (int i = 0; i < MAP_NOBJ; i++) {
 		const MapObj *m = &MAP_OBJS[i];
 		tree_idx[i] = is_tree(m->type) ? nt++ : -1;
-		if (m->type == OBJ_HOUSE) {
-			for (int y = m->ty - 1; y <= m->ty; y++)
-				for (int x = m->tx; x < m->tx + 3; x++)
+		const BuildDef *b = build_def(m->type);
+		if (b) {
+			for (int y = m->ty - b->th + 1; y <= m->ty; y++)
+				for (int x = m->tx; x < m->tx + b->tw; x++)
 					objgrid[y][x] = i + 1;
 		} else {
 			objgrid[m->ty][m->tx] = i + 1;
@@ -175,14 +211,34 @@ void world_init(void)
 			if (ok)
 				sand_tiles[n_sand++] = (short)(y * MAP_W + x);
 		}
+	/* Grabstellen: Gras, kein Weg, rundherum frei */
+	n_dig = 0;
+	for (int y = 2; y < MAP_H - 2; y++)
+		for (int x = 2; x < MAP_W - 2; x++) {
+			if (tile_at(x, y) != T_GRASS)
+				continue;
+			bool ok = true;
+			for (int dy = -1; dy <= 1 && ok; dy++)
+				for (int dx = -1; dx <= 1 && ok; dx++) {
+					int t = tile_at(x + dx, y + dy);
+					if (t != T_GRASS || world_obj_at_tile(x + dx, y + dy) >= 0)
+						ok = false;
+				}
+			/* nicht direkt vor Gebaeuden */
+			for (int dy = 1; dy <= 3 && ok; dy++) {
+				int o = world_obj_at_tile(x, y - dy);
+				if (o >= 0 && is_building(MAP_OBJS[o].type))
+					ok = false;
+			}
+			if (ok)
+				dig_tiles[n_dig++] = (short)(y * MAP_W + x);
+		}
 	memset(falls, 0, sizeof falls);
 	memset(shake_t, 0, sizeof shake_t);
-	memset(bflies, 0, sizeof bflies);
-	memset(ffly, 0, sizeof ffly);
 	memset(sparkles, 0, sizeof sparkles);
 }
 
-void world_new_game(void)
+void world_reset_map_state(void)
 {
 	S.ntrees = 0;
 	for (int i = 0; i < MAP_NOBJ; i++) {
@@ -197,6 +253,12 @@ void world_new_game(void)
 	}
 	S.nground = 0;
 	S.shell_mask = 0;
+	S.dig_mask = 0;
+}
+
+void world_new_game(void)
+{
+	world_reset_map_state();
 	S.day = CLK.day;
 }
 
@@ -214,11 +276,14 @@ void world_check_day(void)
 		t->branch_done = 0;
 	}
 	S.shell_mask = 0;
+	S.dig_mask = 0;
+	for (int i = 0; i < NUM_VILLAGERS; i++)
+		S.gift_count[i] = 0;
 	S.day = CLK.day;
 }
 
 /* ------------------------------------------------------------ Muscheln */
-static uint32_t hash32(uint32_t x)
+uint32_t hash32(uint32_t x)
 {
 	x ^= x >> 16;
 	x *= 0x7feb352d;
@@ -303,7 +368,7 @@ static bool spot_free(float x, float y, bool avoid_player)
 		return false;
 	if (!walkable_px(x, y) || !walkable_px(x - 5, y) || !walkable_px(x + 5, y))
 		return false;
-	if (world_ground_near(x, y, 9) >= 0 || world_shell_near(x, y, 9) >= 0)
+	if (world_ground_near(x, y, 9) >= 0 || world_shell_near(x, y, 9) >= 0 || world_dig_near(x, y, 10) >= 0)
 		return false;
 	for (int i = 0; i < MAX_FALL; i++)
 		if (falls[i].active && fabsf(falls[i].x1 - x) < 9 && fabsf(falls[i].y1 - y) < 9)
@@ -315,8 +380,10 @@ static bool spot_free(float x, float y, bool avoid_player)
 			if (o < 0)
 				continue;
 			const MapObj *m = &MAP_OBJS[o];
-			if (m->type == OBJ_HOUSE) {
-				if (x > m->tx * TILE - 4 && x < m->tx * TILE + 52 && y > (m->ty - 1) * TILE && y < (m->ty + 1) * TILE + 4)
+			const BuildDef *b = build_def(m->type);
+			if (b) {
+				if (x > m->tx * TILE - 4 && x < (m->tx + b->tw) * TILE + 4 && y > (m->ty - b->th + 1) * TILE &&
+				    y < (m->ty + 1) * TILE + 4)
 					return false;
 				continue;
 			}
@@ -363,6 +430,86 @@ void world_pickup(int gi)
 	sfx_play(SFX_PICKUP);
 	ui_toast(ITEMS[id].name, ITEMS[id].icon);
 	P.bump = 8;
+}
+
+/* --------------------------------------------------------- Grabstellen */
+void world_dig_pos(int i, float *x, float *y, int *fossil)
+{
+	uint32_t h = hash32((uint32_t)S.day * 4099u + (uint32_t)i * 6151u + 991u);
+	int k = n_dig ? (int)(h % (uint32_t)n_dig) : 0;
+	for (int j = 0; j < i; j++) {
+		uint32_t h2 = hash32((uint32_t)S.day * 4099u + (uint32_t)j * 6151u + 991u);
+		int k2 = n_dig ? (int)(h2 % (uint32_t)n_dig) : 0;
+		if (k2 == k)
+			k = (k + 53) % n_dig;
+	}
+	int t = dig_tiles[k];
+	*x = (t % MAP_W) * TILE + 8;
+	*y = (t / MAP_W) * TILE + 10;
+	int total = 0;
+	for (int f = 0; f < NUM_FOSSILS; f++)
+		total += FOSSILS[f].weight;
+	int r = (int)((h >> 10) % (uint32_t)total);
+	*fossil = 0;
+	for (int f = 0; f < NUM_FOSSILS; f++) {
+		if (r < FOSSILS[f].weight) {
+			*fossil = f;
+			break;
+		}
+		r -= FOSSILS[f].weight;
+	}
+}
+
+int world_dig_near(float x, float y, float r)
+{
+	if (!n_dig)
+		return -1;
+	int best = -1;
+	float bd = r * r;
+	for (int i = 0; i < NUM_DIGSPOTS; i++) {
+		if (S.dig_mask & (1u << i))
+			continue;
+		float dx_, dy_;
+		int f;
+		world_dig_pos(i, &dx_, &dy_, &f);
+		float d = (dx_ - x) * (dx_ - x) + (dy_ - y) * (dy_ - y);
+		if (d < bd) {
+			bd = d;
+			best = i;
+		}
+	}
+	return best;
+}
+
+void world_dig(int i)
+{
+	float x, y;
+	int f;
+	world_dig_pos(i, &x, &y, &f);
+	int id = IT_FOSSIL_FIRST + f;
+	if (!inv_add(id)) {
+		sfx_play(SFX_ERROR);
+		ui_dialog("Da ist etwas! Aber meine Taschen sind voll. Ich muss erst etwas ablegen.");
+		return;
+	}
+	S.dig_mask |= 1u << i;
+	if (S.fossil_found[f] < 65535)
+		S.fossil_found[f]++;
+	S.total_fossils++;
+	sfx_play(SFX_CATCH);
+	player_hold_up(ITEMS[id].icon, 100000);
+	char buf[300];
+	snprintf(buf, sizeof buf, "Ich habe %s ausgegraben! %s%s", ITEMS[id].akk, FOSSILS[f].line,
+	         S.fossil_found[f] == 1 ? "|Das sollte ich Professor Kiesel im Museum zeigen!" : "");
+	ui_dialog(buf);
+}
+
+bool world_free_spot(float x, float y)
+{
+	int tx = (int)floorf(x / TILE), ty = (int)floorf(y / TILE);
+	if (tile_at(tx, ty) != T_GRASS)
+		return false;
+	return world_obj_at_tile(tx, ty) < 0;
 }
 
 /* -------------------------------------------------------------- Baeume */
@@ -459,56 +606,12 @@ float world_daylight(uint32_t *overlay)
 	return dark;
 }
 
-static bool is_day(void) { return CLK.hour >= 6 && CLK.hour < 18; }
 static bool is_night(void) { return CLK.hour >= 19 || CLK.hour < 5; }
 
-static const uint32_t BFLY_COLS[] = {RGBA(255, 255, 255, 255), RGBA(255, 220, 80, 255), RGBA(140, 200, 255, 255),
-	RGBA(255, 150, 200, 255), RGBA(255, 170, 70, 255)};
-
-static void update_critters(void)
+static void update_sparkles(void)
 {
-	for (int i = 0; i < MAX_BUTTERFLY; i++) {
-		Critter *c = &bflies[i];
-		if (!c->on) {
-			if (!is_day() || rnd_range(0, 200) != 0)
-				continue;
-			float x = P.x + rnd_range(-110, 110), y = P.y + rnd_range(-70, 70);
-			int t = tile_at((int)(x / TILE), (int)(y / TILE));
-			if (t != T_GRASS)
-				continue;
-			*c = (Critter){x, y, 0, 0, 0, BFLY_COLS[rnd_range(0, 4)], true};
-		}
-		c->t++;
-		if (c->t % 40 == 0) {
-			c->vx = (rnd_f() - 0.5f) * 0.9f;
-			c->vy = (rnd_f() - 0.5f) * 0.6f;
-		}
-		c->x += c->vx;
-		c->y += c->vy + sinf(c->t * 0.15f) * 0.25f;
-		if (fabsf(c->x - P.x) > 160 || fabsf(c->y - P.y) > 110 || (!is_day() && rnd_range(0, 60) == 0))
-			c->on = false;
-	}
-	for (int i = 0; i < MAX_FIREFLY; i++) {
-		Critter *c = &ffly[i];
-		if (!c->on) {
-			if (!is_night() || rnd_range(0, 90) != 0)
-				continue;
-			float x = P.x + rnd_range(-110, 110), y = P.y + rnd_range(-70, 70);
-			int t = tile_at((int)(x / TILE), (int)(y / TILE));
-			if (t != T_GRASS && t != T_POND)
-				continue;
-			*c = (Critter){x, y, 0, 0, rnd_range(0, 100), RGBA(255, 240, 150, 255), true};
-		}
-		c->t++;
-		if (c->t % 50 == 0) {
-			c->vx = (rnd_f() - 0.5f) * 0.4f;
-			c->vy = (rnd_f() - 0.5f) * 0.3f;
-		}
-		c->x += c->vx;
-		c->y += c->vy;
-		if (fabsf(c->x - P.x) > 160 || fabsf(c->y - P.y) > 110 || (!is_night() && rnd_range(0, 60) == 0))
-			c->on = false;
-	}
+	if (g_scene != SC_ISLAND)
+		return;
 	for (int i = 0; i < MAX_SPARKLE; i++) {
 		Sparkle *s = &sparkles[i];
 		if (s->t > 0) {
@@ -520,7 +623,6 @@ static void update_critters(void)
 		float x = cam_x + rnd_range(0, VIEW_W), y = cam_y + rnd_range(0, VIEW_H);
 		if (tile_at((int)(x / TILE), (int)(y / TILE)) != T_SEA)
 			continue;
-		/* nicht unter dem Steg */
 		s->x = x;
 		s->y = y;
 		s->t = 36;
@@ -546,7 +648,7 @@ void world_update(void)
 			sfx_play(SFX_CLICK);
 		}
 	}
-	update_critters();
+	update_sparkles();
 }
 
 /* -------------------------------------------------------------- Zeichnen */
@@ -559,9 +661,13 @@ static void draw_ground_item(int id, float x, float y)
 	plat_image(ITEMS[id].icon, sx - 8, sy - 14, 1, 1, 0xFFFFFFFF, 0);
 }
 
+static bool on_view(float x, float y, float m)
+{
+	return x > cam_x - m && x < cam_x + VIEW_W + m && y > cam_y - m && y < cam_y + VIEW_H + m * 2;
+}
+
 void world_draw_ground_layer(void)
 {
-	/* Glitzern auf dem Wasser */
 	if (!is_night())
 		for (int i = 0; i < MAX_SPARKLE; i++) {
 			Sparkle *s = &sparkles[i];
@@ -574,16 +680,35 @@ void world_draw_ground_layer(void)
 	for (int i = 0; i < MAP_NOBJ; i++) {
 		const MapObj *m = &MAP_OBJS[i];
 		float bx = m->tx * TILE + 8, by = m->ty * TILE + 14;
-		if (bx < cam_x - 40 || bx > cam_x + VIEW_W + 40 || by < cam_y - 10 || by > cam_y + VIEW_H + 60)
+		const BuildDef *b = build_def(m->type);
+		if (b) {
+			float sx, sy;
+			build_sprite_pos(m, b, &sx, &sy);
+			if (!on_view(sx + b->sw / 2, by, 70))
+				continue;
+			int sw = IMG_W[b->shadow], sh = IMG_H[b->shadow];
+			gfx_world(b->shadow, sx + (b->sw - sw) / 2, (m->ty + 1) * TILE - sh + 5, 0xFFFFFFFF, 0, false);
 			continue;
-		if (m->type == OBJ_HOUSE)
-			gfx_world(IMG_SHADOW_HOUSE, m->tx * TILE - 6, (m->ty + 1) * TILE - 7, 0xFFFFFFFF, 0, false);
-		else if (m->type == OBJ_MAILBOX || m->type == OBJ_ROCK)
+		}
+		if (!on_view(bx, by, 40))
+			continue;
+		if (m->type == OBJ_MAILBOX || m->type == OBJ_ROCK || m->type == OBJ_SIGN)
 			gfx_world(IMG_SHADOW_SMALL, bx - 6, by - 3, 0xFFFFFFFF, 0, false);
 		else
 			gfx_world(IMG_SHADOW_TREE, bx - 13, by - 5, 0xFFFFFFFF, 0, false);
 	}
-	/* Muscheln */
+	/* Grabstellen und Loecher */
+	for (int i = 0; i < NUM_DIGSPOTS && n_dig; i++) {
+		float x, y;
+		int f;
+		world_dig_pos(i, &x, &y, &f);
+		if (!on_view(x, y, 20))
+			continue;
+		if (S.dig_mask & (1u << i))
+			gfx_world(IMG_HOLE, x - 5, y - 3, 0xFFFFFFFF, 0, false);
+		else
+			gfx_world(IMG_DIG_SPOT, x - 6, y - 6, 0xFFFFFFFF, 0, false);
+	}
 	for (int i = 0; i < NUM_SHELLS; i++) {
 		if (S.shell_mask & (1u << i))
 			continue;
@@ -594,7 +719,8 @@ void world_draw_ground_layer(void)
 	}
 	for (int i = 0; i < S.nground; i++)
 		draw_ground_item(S.ground[i].id, S.ground[i].x, S.ground[i].y);
-	/* Spieler-Schatten */
+	npc_draw_ground();
+	bugs_draw_ground();
 	gfx_world(IMG_SHADOW_SMALL, P.x - 6, P.y - 3, 0xFFFFFFFF, 0, false);
 }
 
@@ -605,13 +731,20 @@ static void draw_obj(int i)
 	float sway = 0;
 	if (shake_t[i] > 0)
 		sway = sinf(shake_t[i] * 1.1f) * 1.6f * (shake_t[i] / 26.0f);
+	const BuildDef *b = build_def(m->type);
+	if (b) {
+		float sx, sy;
+		build_sprite_pos(m, b, &sx, &sy);
+		gfx_world(b->img, sx, sy, 0xFFFFFFFF, 0, false);
+		return;
+	}
 	int img = -1;
 	switch (m->type) {
-	case OBJ_HOUSE:
-		gfx_world(IMG_HOUSE, m->tx * TILE - 4, (m->ty + 1) * TILE - 64, 0xFFFFFFFF, 0, false);
-		return;
 	case OBJ_MAILBOX:
 		gfx_world(IMG_MAILBOX, bx - 6, by + 1 - 16, 0xFFFFFFFF, 0, false);
+		return;
+	case OBJ_SIGN:
+		gfx_world(IMG_SIGN, bx - 9, by + 1 - IMG_H[IMG_SIGN], 0xFFFFFFFF, 0, false);
 		return;
 	case OBJ_ROCK:
 		gfx_world(IMG_ROCK, bx - 9, by - 14, 0xFFFFFFFF, 0, false);
@@ -637,25 +770,57 @@ static void draw_obj(int i)
 	}
 }
 
-/* Spieler wird in game.c gezeichnet; hier Sortierung nach Fusspunkt */
-void game_draw_player(void);
-void game_draw_player_ghost(void);
+/* verdeckt Objekt i die Figur an (x, y)? */
+static bool obj_hides(int i, float x, float y)
+{
+	const MapObj *m = &MAP_OBJS[i];
+	float ox0, ox1, oy0, oy1;
+	const BuildDef *b = build_def(m->type);
+	if (b) {
+		float sx, sy;
+		build_sprite_pos(m, b, &sx, &sy);
+		ox0 = sx;
+		ox1 = sx + b->sw;
+		oy0 = sy;
+		oy1 = (m->ty + 1) * TILE;
+	} else if (m->type == OBJ_MAILBOX || m->type == OBJ_ROCK || m->type == OBJ_SIGN) {
+		return false;
+	} else {
+		ox0 = m->tx * TILE - 6;
+		ox1 = m->tx * TILE + 22;
+		oy1 = m->ty * TILE + 6;
+		oy0 = oy1 - 34;
+	}
+	return x + 5 > ox0 && x - 5 < ox1 && y - 6 > oy0 && y - 18 < oy1;
+}
 
+#define MAX_DRAW (MAP_NOBJ + NUM_NPCS + 1)
 void world_draw_objects(void)
 {
-	typedef struct { float base; int idx; } DrawRef;
-	DrawRef list[MAP_NOBJ + 1];
+	typedef struct { float base; int idx; } DrawRef; /* idx >= 0 Objekt, -1 Spieler, <= -2 Bewohner */
+	DrawRef list[MAX_DRAW];
 	int n = 0;
 	for (int i = 0; i < MAP_NOBJ; i++) {
 		const MapObj *m = &MAP_OBJS[i];
 		float bx = m->tx * TILE + 8, by = m->ty * TILE + 14;
-		if (m->type == OBJ_HOUSE)
+		const BuildDef *b = build_def(m->type);
+		if (b) {
 			by = (m->ty + 1) * TILE - 2;
-		if (bx < cam_x - 40 || bx > cam_x + VIEW_W + 40 || by < cam_y - 10 || by > cam_y + VIEW_H + 70)
+			bx = m->tx * TILE + b->tw * TILE / 2;
+			if (!on_view(bx, by - b->sh / 2, b->sw))
+				continue;
+		} else if (!on_view(bx, by, 40)) {
 			continue;
+		}
 		list[n++] = (DrawRef){by, i};
 	}
-	list[n++] = (DrawRef){P.y, -1};
+	for (int i = 0; i < NUM_NPCS; i++) {
+		float x, y;
+		if (npc_visible(i, &x, &y) && on_view(x, y, 30))
+			list[n++] = (DrawRef){y, -2 - i};
+	}
+	if (game_state == GS_PLAY)
+		list[n++] = (DrawRef){P.y, -1};
 	for (int i = 1; i < n; i++) {
 		DrawRef k = list[i];
 		int j = i - 1;
@@ -667,30 +832,19 @@ void world_draw_objects(void)
 	}
 	bool after_player = false, hidden = false;
 	for (int i = 0; i < n; i++) {
-		if (list[i].idx < 0) {
+		if (list[i].idx == -1) {
 			game_draw_player();
 			after_player = true;
+		} else if (list[i].idx <= -2) {
+			npc_draw(-2 - list[i].idx);
 		} else {
 			draw_obj(list[i].idx);
-			if (after_player && game_state == GS_PLAY) {
-				/* verdeckt dieses Objekt die Figur? */
-				const MapObj *m = &MAP_OBJS[list[i].idx];
-				float ox0, ox1, oy0, oy1;
-				if (m->type == OBJ_HOUSE) {
-					ox0 = m->tx * TILE - 4; ox1 = ox0 + 56; oy1 = (m->ty + 1) * TILE; oy0 = oy1 - 60;
-				} else if (m->type == OBJ_MAILBOX || m->type == OBJ_ROCK) {
-					continue;
-				} else {
-					ox0 = m->tx * TILE - 6; ox1 = m->tx * TILE + 22; oy1 = m->ty * TILE + 6; oy0 = oy1 - 34;
-				}
-				if (P.x + 5 > ox0 && P.x - 5 < ox1 && P.y - 6 > oy0 && P.y - 18 < oy1)
-					hidden = true;
-			}
+			if (after_player && game_state == GS_PLAY && obj_hides(list[i].idx, P.x, P.y))
+				hidden = true;
 		}
 	}
 	if (hidden)
 		game_draw_player_ghost();
-	/* fallende Fruechte */
 	for (int i = 0; i < MAX_FALL; i++) {
 		Falling *f = &falls[i];
 		if (!f->active || f->delay > 0)
@@ -700,13 +854,17 @@ void world_draw_objects(void)
 		float y = f->y0 + (f->y1 - f->y0) * p * p;
 		gfx_world(f->img, x - IMG_W[f->img] / 2.0f, y - IMG_H[f->img], 0xFFFFFFFF, 0, false);
 	}
-	/* Schmetterlinge */
-	for (int i = 0; i < MAX_BUTTERFLY; i++) {
-		Critter *c = &bflies[i];
-		if (!c->on)
-			continue;
-		int img = (c->t / 6) % 2 ? IMG_BUTTERFLY_0 : IMG_BUTTERFLY_1;
-		gfx_world(img, c->x, c->y - 14, c->col, 0.55f, false);
+	bugs_draw();
+}
+
+static bool building_lit(int type)
+{
+	switch (type) {
+	case OBJ_HOUSE_JUNA: return npc_home_lit(NPC_JUNA);
+	case OBJ_HOUSE_FIETE: return npc_home_lit(NPC_FIETE);
+	case OBJ_HOUSE_MILA: return npc_home_lit(NPC_MILA);
+	case OBJ_SHOP: return shop_open_now();
+	default: return true;
 	}
 }
 
@@ -718,20 +876,18 @@ void world_draw_overlay(void)
 	if (dark > 0.01f) {
 		for (int i = 0; i < MAP_NOBJ; i++) {
 			const MapObj *m = &MAP_OBJS[i];
-			if (m->type != OBJ_HOUSE)
+			const BuildDef *b = build_def(m->type);
+			if (!b || !building_lit(m->type))
 				continue;
-			float hx = m->tx * TILE - 4, hy = (m->ty + 1) * TILE - 64;
-			gfx_world(IMG_HOUSE_LIT, hx, hy, RGBA(255, 255, 255, (int)(255 * dark)), 0, false);
+			float sx, sy;
+			build_sprite_pos(m, b, &sx, &sy);
+			if (!on_view(sx + b->sw / 2, sy + b->sh / 2, b->sw))
+				continue;
+			gfx_world(b->lit, sx, sy, RGBA(255, 255, 255, (int)(255 * dark)), 0, false);
 			uint32_t gc = RGBA(255, 255, 255, (int)(200 * dark));
-			gfx_world(IMG_GLOW_BIG, hx + 17 - 20, hy + 42 - 20, gc, 0, false);
-			gfx_world(IMG_GLOW_BIG, hx + 40 - 20, hy + 42 - 20, gc, 0, false);
+			for (int k = 0; k < b->nlights; k++)
+				gfx_world(IMG_GLOW_BIG, sx + b->lights[k][0] - 20, sy + b->lights[k][1] - 20, gc, 0, false);
 		}
 	}
-	for (int i = 0; i < MAX_FIREFLY; i++) {
-		Critter *c = &ffly[i];
-		if (!c->on)
-			continue;
-		float a = 0.5f + 0.5f * sinf(c->t * 0.08f);
-		gfx_world(IMG_GLOW_SMALL, c->x - 4, c->y - 18, RGBA(255, 255, 255, (int)(255 * a)), 0, false);
-	}
+	bugs_draw_overlay();
 }

@@ -116,6 +116,40 @@ void sfx_init(void)
 	tone(0, 0.1f, 660, 660, W_TRI, 0.45f);
 	tone(0.09f, 0.2f, 990, 990, W_TRI, 0.45f);
 	finish(SFX_SAVE, 0.3f);
+
+	/* Sprech-Blips: tief, mittel, hoch */
+	tone(0, 0.045f, 300, 280, W_TRI, 0.28f);
+	finish(SFX_TALK0, 0.05f);
+	tone(0, 0.04f, 480, 450, W_TRI, 0.26f);
+	finish(SFX_TALK1, 0.045f);
+	tone(0, 0.035f, 700, 660, W_TRI, 0.24f);
+	finish(SFX_TALK2, 0.04f);
+
+	tone(0, 0.06f, 1568, 1568, W_SINE, 0.4f);
+	tone(0.05f, 0.25f, 2093, 2093, W_SINE, 0.35f);
+	tone(0.05f, 0.2f, 3136, 3136, W_SINE, 0.12f);
+	finish(SFX_COIN, 0.32f);
+
+	hiss(0, 0.18f, 0.08f, 0.5f, 0.55f, 0);
+	finish(SFX_SWISH, 0.19f);
+
+	hiss(0, 0.12f, 0.5f, 0.15f, 0.8f, 0);
+	tone(0, 0.08f, 160, 90, W_SINE, 0.5f);
+	hiss(0.13f, 0.1f, 0.3f, 0.1f, 0.5f, 0);
+	finish(SFX_DIG, 0.25f);
+
+	tone(0, 0.05f, 220, 180, W_SINE, 0.6f);
+	hiss(0, 0.06f, 0.6f, 0.2f, 0.4f, 0);
+	tone(0.09f, 0.05f, 200, 160, W_SINE, 0.5f);
+	hiss(0.09f, 0.06f, 0.6f, 0.2f, 0.3f, 0);
+	finish(SFX_DOOR, 0.16f);
+
+	{
+		static const float notes[] = {659.25f, 783.99f, 987.77f};
+		for (int i = 0; i < 3; i++)
+			tone(i * 0.08f, 0.16f, notes[i], notes[i], W_TRI, 0.38f);
+	}
+	finish(SFX_HAPPY, 0.36f);
 }
 
 void sfx_play(int id)

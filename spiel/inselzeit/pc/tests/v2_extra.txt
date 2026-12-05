@@ -1,0 +1,78 @@
+# Kleidung, Verkaufen, Nacht, Laden zu
+rmsave
+seed 4
+time 2026-12-05 10:00
+wait 5
+press A
+wait 10
+skip
+wait 5
+check 1
+# Kleidung ueber die Tasche anziehen (Platz 1 Hemd, Platz 2 Muetze)
+give 47
+give 50
+tap 60 87
+wait 3
+tap 31 220
+wait 5
+shot d06_angezogen
+tap 97 87
+wait 3
+tap 31 220
+wait 5
+shot d07_hut_auf
+tap 300 87
+wait 3
+shot d08_hut_absetzen_knopf
+tap 31 220
+wait 5
+shot d09_hut_ab
+# Verkaufen bei Lotte
+give 2 5
+give 19
+teleport 675 375 1
+stick 0 -1 40
+wait 40
+skip
+choose 3
+skip
+wait 5
+# zum Tresen
+stick 0 -1 30
+wait 5
+press A
+wait 5
+choose 1
+wait 5
+shot d10_verkaufen
+press RIGHT
+press RIGHT
+press A
+wait 70
+shot d11_verkauf_frage
+choose 1
+wait 5
+shot d12_verkauft
+press B
+skip
+wait 5
+dump
+stick 0 1 80
+wait 30
+dump
+# Nacht
+time 2026-12-05 22:30
+teleport 504 330 1
+wait 400
+shot d13_nacht_platz
+teleport 675 375 1
+stick 0 -1 30
+wait 5
+shot d14_laden_zu
+skip
+teleport 420 420 0
+wait 900
+dump
+shot d15_nacht_wiese
+check 0
+quit

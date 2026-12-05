@@ -1,0 +1,45 @@
+# Dauerlauf: Bewohner laufen einen ganzen Tag herum, Spieler steht und laeuft dazwischen
+rmsave
+seed 21
+time 2026-12-05 05:50
+wait 5
+press A
+wait 10
+press B
+press B
+press B
+press B
+press B
+press B
+wait 3
+press A
+press A
+press A
+press A
+press A
+press A
+wait 5
+check 1
+# morgens: Bewohner kommen aus den Haeusern
+wait 3000
+dump
+time 2026-12-05 09:00
+wait 6000
+dump
+teleport 440 330 0
+stick 1 0 300
+stick 0 1 300
+stick -1 0 300
+stick 0 -1 300
+time 2026-12-05 14:00
+wait 6000
+dump
+# Abend: nach Hause gehen
+time 2026-12-05 20:55
+wait 8000
+dump
+time 2026-12-05 23:30
+wait 6000
+dump
+check 0
+quit

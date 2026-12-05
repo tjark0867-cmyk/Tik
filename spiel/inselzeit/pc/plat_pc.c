@@ -3,6 +3,7 @@
    Nur zum Pruefen gedacht; das eigentliche Spiel laeuft auf dem 3DS bzw. im Emulator. */
 #define _GNU_SOURCE
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,45 @@ static time_t fake_base;
 static uint64_t frames;
 static char save_path[300];
 static bool autocatch;
+static bool check_on;
+static int skip_mode;      /* 1 = Text weiterklicken bis Auswahl/Ende */
+static int choose_k = -1;  /* Auswahl k treffen, sobald sie erscheint */
+static int choose_step;
+static int check_bad;
+
+/* Pruefung je Bild: steht eine Figur in einem Hindernis oder in einer anderen Figur? */
+static void check_frame(void)
+{
+	if (!check_on || game_state != GS_PLAY || scene_fading())
+		return;
+	float px = P.x, py = P.y;
+	bool pfree = g_scene == SC_ISLAND ? box_free(px, py) : room_box_free(px, py);
+	if (!pfree && check_bad < 40) {
+		fprintf(stderr, "PRUEFUNG [%llu] Spieler im Hindernis (%.1f,%.1f) Szene %d\n", (unsigned long long)frames, px, py, g_scene);
+		check_bad++;
+	}
+	for (int i = 0; i < NUM_NPCS; i++) {
+		float x, y;
+		if (!npc_visible(i, &x, &y))
+			continue;
+		if (i < NUM_VILLAGERS && !box_free(x, y) && check_bad < 40) {
+			fprintf(stderr, "PRUEFUNG [%llu] %s im Hindernis (%.1f,%.1f)\n", (unsigned long long)frames, npc_name(i), x, y);
+			check_bad++;
+		}
+		if (actors_touch(x - px, y - py) && check_bad < 40) {
+			fprintf(stderr, "PRUEFUNG [%llu] %s beruehrt Spieler (%.1f,%.1f)/(%.1f,%.1f)\n", (unsigned long long)frames,
+			        npc_name(i), x, y, px, py);
+			check_bad++;
+		}
+		for (int j = i + 1; j < NUM_NPCS; j++) {
+			float x2, y2;
+			if (npc_visible(j, &x2, &y2) && actors_touch(x - x2, y - y2) && check_bad < 40) {
+				fprintf(stderr, "PRUEFUNG [%llu] %s beruehrt %s\n", (unsigned long long)frames, npc_name(i), npc_name(j));
+				check_bad++;
+			}
+		}
+	}
+}
 
 static uint32_t parse_keys(const char *s)
 {
@@ -91,6 +131,41 @@ void plat_input(Input *in)
 {
 	memset(in, 0, sizeof *in);
 	frames++;
+	check_frame();
+	if (skip_mode) {
+		if (!ui_dialog_active() || ui_asking()) {
+			skip_mode = 0;
+		} else {
+			if (frames % 3 == 0)
+				in->down = in->held = BTN_A;
+			return;
+		}
+	}
+	if (choose_k >= 0) {
+		if (!ui_asking()) {
+			if (!ui_dialog_active()) {
+				fprintf(stderr, "  choose: keine Auswahl offen\n");
+				choose_k = -1;
+			} else {
+				if (frames % 3 == 0)
+					in->down = in->held = BTN_A;
+				return;
+			}
+		} else {
+			choose_step++;
+			if (choose_step % 2 == 0) {
+				if (choose_k > 0) {
+					in->down = in->held = BTN_DOWN;
+					choose_k--;
+				} else {
+					in->down = in->held = BTN_A;
+					choose_k = -1;
+					wait_frames = 2;
+				}
+			}
+			return;
+		}
+	}
 	while (wait_frames <= 0 && running) {
 		char line[256];
 		if (!fgets(line, sizeof line, script)) {
@@ -146,13 +221,115 @@ void plat_input(Input *in)
 			rnd_seed((uint32_t)atoi(a));
 		} else if (!strcmp(cmd, "rmsave")) {
 			remove(save_path);
+			save_invalidate();
 		} else if (!strcmp(cmd, "quit")) {
 			running = false;
 		} else if (!strcmp(cmd, "teleport")) {
 			P.x = atof(a);
 			P.y = atof(b);
 			P.dir = atoi(c);
+			/* Ziel blockiert? Naechsten freien Punkt suchen (Testskripte sollen keine Figur in Hindernisse setzen) */
+			if (!(g_scene == SC_ISLAND ? actor_free(P.x, P.y, -1) : room_box_free(P.x, P.y))) {
+				float bx = P.x, by = P.y;
+				bool found = false;
+				for (int r = 2; r < 60 && !found; r += 2)
+					for (int k = 0; k < 16 && !found; k++) {
+						float tx = bx + r * cosf(k * 0.3927f), ty = by + r * sinf(k * 0.3927f);
+						if (g_scene == SC_ISLAND ? actor_free(tx, ty, -1) : room_box_free(tx, ty)) {
+							P.x = tx;
+							P.y = ty;
+							found = true;
+						}
+					}
+				fprintf(stderr, "  teleport: (%.0f,%.0f) blockiert -> (%.0f,%.0f)\n", bx, by, P.x, P.y);
+			}
 			fish_cancel(); /* wie beim Laufen: Angel einholen */
+		} else if (!strcmp(cmd, "give")) {
+			int cnt = n >= 3 ? atoi(b) : 1;
+			for (int k = 0; k < (cnt > 0 ? cnt : 1); k++)
+				inv_add(atoi(a));
+		} else if (!strcmp(cmd, "money")) {
+			S.money = (uint32_t)atoi(a);
+		} else if (!strcmp(cmd, "friend")) {
+			S.friend_pts[atoi(a)] = (uint8_t)atoi(b);
+		} else if (!strcmp(cmd, "museum")) {
+			S.museum = (uint32_t)strtoul(a, NULL, 0);
+		} else if (!strcmp(cmd, "wear")) {
+			S.shirt = (uint8_t)atoi(a);
+			S.hat = (uint8_t)atoi(b);
+		} else if (!strcmp(cmd, "equip")) {
+			S.equipped = (uint8_t)atoi(a);
+		} else if (!strcmp(cmd, "near")) {
+			float x, y;
+			if (npc_visible(atoi(a), &x, &y)) {
+				static const float off[4][3] = {{0, 15, 1}, {0, -15, 0}, {15, 0, 2}, {-15, 0, 3}};
+				for (int k = 0; k < 4; k++)
+					if (box_free(x + off[k][0], y + off[k][1])) {
+						P.x = x + off[k][0];
+						P.y = y + off[k][1];
+						P.dir = (int)off[k][2];
+						break;
+					}
+			}
+			fish_cancel();
+		} else if (!strcmp(cmd, "tobug")) {
+			/* neben das erste Insekt stellen, Blick nach rechts */
+			for (int i = 0; i < 8; i++) {
+				float x, y;
+				int sp;
+				if (bugs_debug_pos(i, &x, &y, &sp) && box_free(x - 12, y + 3)) {
+					P.x = x - 12;
+					P.y = y + 3;
+					P.dir = DIR_RIGHT;
+					fprintf(stderr, "  tobug: Art %d bei (%.0f,%.0f)\n", sp, x, y);
+					break;
+				}
+			}
+		} else if (!strcmp(cmd, "makev1")) {
+			/* Spielstand im alten Format (Version 1) schreiben */
+			SaveData t = S;
+			t.magic = SAVE_MAGIC;
+			t.version = 1;
+			FILE *f = fopen(save_path, "wb");
+			fwrite(&t, 1, offsetof(SaveData, money), f);
+			fclose(f);
+			save_invalidate();
+		} else if (!strcmp(cmd, "skip")) {
+			skip_mode = 1;
+			wait_frames = 1;
+			break;
+		} else if (!strcmp(cmd, "choose")) {
+			choose_k = atoi(a);
+			choose_step = 0;
+			wait_frames = 1;
+			break;
+		} else if (!strcmp(cmd, "title")) {
+			game_state = GS_TITLE;
+			ui_init();
+		} else if (!strcmp(cmd, "check")) {
+			check_on = atoi(a) != 0;
+			if (!check_on)
+				fprintf(stderr, "PRUEFUNG beendet: %d Fehler\n", check_bad);
+		} else if (!strcmp(cmd, "dump")) {
+			for (int i = 0; i < NUM_NPCS; i++) {
+				float x = 0, y = 0;
+				bool v = npc_visible(i, &x, &y);
+				fprintf(stderr, "  npc %d %s vis=%d (%.1f,%.1f)\n", i, npc_name(i), v, x, y);
+			}
+			for (int i = 0; i < NUM_DIGSPOTS; i++) {
+				float x, y;
+				int f;
+				world_dig_pos(i, &x, &y, &f);
+				fprintf(stderr, "  dig %d (%.0f,%.0f) fossil=%d done=%d\n", i, x, y, f, (S.dig_mask >> i) & 1);
+			}
+			for (int i = 0; i < 8; i++) {
+				float x, y;
+				int sp;
+				if (bugs_debug_pos(i, &x, &y, &sp))
+					fprintf(stderr, "  bug %d Art %d (%.0f,%.0f)\n", i, sp, x, y);
+			}
+			fprintf(stderr, "  scene=%d money=%u museum=%08x shirt=%d hat=%d friend=%d,%d,%d\n", g_scene, S.money, S.museum,
+			        S.shirt, S.hat, S.friend_pts[0], S.friend_pts[1], S.friend_pts[2]);
 		} else if (!strcmp(cmd, "log")) {
 			fprintf(stderr, "[%llu] P=(%.1f,%.1f) dir=%d inv0=%d/%d inv1=%d/%d inv2=%d/%d ground=%d fish=%u\n",
 			        (unsigned long long)frames, P.x, P.y, P.dir, S.inv[0].id, S.inv[0].count, S.inv[1].id,

@@ -1,0 +1,68 @@
+# Version 2: Start, Dorfplatz, Bewohner, Laden, Museum
+rmsave
+seed 7
+time 2026-12-05 10:00
+wait 5
+press A
+wait 80
+shot a01_intro
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 10
+dump
+shot a02_start
+# Zum Dorfplatz (Schild)
+teleport 440 330 0
+wait 30
+shot a03_platz
+teleport 504 262 1
+wait 30
+shot a04_museum_aussen
+teleport 675 375 1
+wait 30
+shot a05_laden_aussen
+# in den Laden hineinlaufen
+stick 0 -1 40
+wait 40
+shot a06_laden_innen
+wait 70
+shot a07_lotte_1
+press A
+wait 70
+press A
+wait 70
+press A
+wait 70
+shot a08_lotte_auswahl
+# Kaufen
+press A
+wait 10
+shot a09_ladenliste
+press A
+wait 60
+shot a10_kaufen_frage
+press A
+wait 70
+shot a11_gekauft
+press A
+wait 10
+shot a12_liste_wieder
+press B
+wait 50
+press A
+wait 10
+dump
+log
+# hinaus
+stick 0 1 70
+wait 40
+shot a13_draussen
+dump
+quit
