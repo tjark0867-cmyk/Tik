@@ -119,8 +119,7 @@ void plat_image(int id, float x, float y, float sx, float sy, uint32_t tint, flo
 		C2D_PlainImageTint(&t, c2d_col(tint), blend);
 		tp = &t;
 	}
-	if (sx < 0)
-		x += IMG_W[id] * -sx;
+	/* citro2d spiegelt bei negativem Massstab an Ort und Stelle (x bleibt linke Kante) */
 	C2D_DrawImageAt(imgs[id], x, y, 0, tp, sx, sy);
 }
 

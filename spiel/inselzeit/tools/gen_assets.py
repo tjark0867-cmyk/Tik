@@ -832,7 +832,15 @@ def house_sprite(lit=False):
             img[47, i] = hexc("#ff7aa0")
             img[47, i + 1] = hexc("#ffd84a")
     if lit:
-        return img
+        # Nacht-Overlay: nur die leuchtenden Scheiben, der Rest bleibt durchsichtig
+        panes = np.zeros((H, W), bool)
+        for x0 in (12, 35):
+            panes |= (xx >= x0) & (xx <= x0 + 9) & (yy >= 37) & (yy <= 46)
+            panes &= ~((xx >= x0 + 4) & (xx <= x0 + 5) & (yy >= 37) & (yy <= 46))
+            panes &= ~((yy >= 41) & (yy <= 42) & (xx >= x0) & (xx <= x0 + 9))
+        out = canvas(W, H)
+        out[panes] = img[panes]
+        return out
     # Tuer
     door = (xx >= 22) & (xx <= 33) & (yy >= 42) & (yy <= 63)
     img[dilate4(door) & ~door & (yy < 64)] = OUT

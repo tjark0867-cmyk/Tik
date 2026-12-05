@@ -152,6 +152,7 @@ void plat_input(Input *in)
 			P.x = atof(a);
 			P.y = atof(b);
 			P.dir = atoi(c);
+			fish_cancel(); /* wie beim Laufen: Angel einholen */
 		} else if (!strcmp(cmd, "log")) {
 			fprintf(stderr, "[%llu] P=(%.1f,%.1f) dir=%d inv0=%d/%d inv1=%d/%d inv2=%d/%d ground=%d fish=%u\n",
 			        (unsigned long long)frames, P.x, P.y, P.dir, S.inv[0].id, S.inv[0].count, S.inv[1].id,
